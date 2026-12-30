@@ -618,7 +618,7 @@ export function ListingCard({
 
       {/* Main card body: info on the left + dedicated VER FOTOS slot on the right */}
       <div className="mt-2 flex flex-col gap-3.5 sm:flex-row sm:items-stretch sm:justify-between sm:gap-5">
-        <div className="min-w-0 flex-1">
+        <div className="@container min-w-0 flex-1">
           {/* Attractive unique listing title */}
           <h2
             data-tour="listing-title"
@@ -767,11 +767,7 @@ export function ListingCard({
                         isManagedDark ? 'text-[#ff8f80]' : 'text-[#ff4d36]'
                       }`}
                     />
-                    <span>
-                      {showStreetNumber && listing.streetNumber
-                        ? `${listing.street}, ${listing.streetNumber}`
-                        : listing.street}
-                    </span>
+                    <span>{listing.street}</span>
                   </button>
                 )}
                 {showStreetNumber && listing.streetNumber && (
@@ -797,7 +793,7 @@ export function ListingCard({
                     }`}
                   >
                     <Lock className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
-                    <span>Nº portal · Premium</span>
+                    <span>Ver portal · Premium</span>
                   </button>
                 )}
                 {onOpenListingMap && (
@@ -855,100 +851,125 @@ export function ListingCard({
                 {rastreaRef}
               </strong>
             </p>
-            <div className="pt-2 flex w-full flex-wrap items-center justify-center gap-2 sm:justify-start">
-              {onOpenDescription && (
-                <button
-                  type="button"
-                  data-tour="listing-description-btn"
-                  onClick={() => onOpenDescription(listing)}
-                  className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold whitespace-nowrap transition-colors ${
-                    isManagedDark
-                      ? 'border-white/35 bg-white/10 text-white hover:bg-white/20'
-                      : 'border-[#cfd6df] bg-white text-[#0f2342] hover:border-[#0073b7] hover:text-[#0073b7]'
-                  }`}
+            {(() => {
+              const topActionCount =
+                (onOpenDescription ? 1 : 0) +
+                (onScheduleVisit ? 1 : 0) +
+                1 +
+                (onVerifyListing ? 1 : 0);
+              const topActionGridClass =
+                topActionCount === 4
+                  ? 'grid-cols-2 @[520px]:grid-cols-4'
+                  : topActionCount === 3
+                  ? 'grid-cols-2 @[380px]:grid-cols-3'
+                  : topActionCount === 2
+                  ? 'grid-cols-2'
+                  : 'grid-cols-1';
+              const sharedBtnBase =
+                'inline-flex h-8.5 w-full min-w-0 items-center justify-center gap-1 rounded-lg border px-2 text-[11px] font-bold whitespace-nowrap transition-colors @[460px]:gap-1.5 @[460px]:px-2.5 @[460px]:text-xs';
+
+              return (
+                <div
+                  data-tour="listing-secondary-actions"
+                  className={`grid w-full gap-2 pt-2 sm:gap-2.5 ${topActionGridClass}`}
                 >
-                  <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Ver Descripción</span>
-                </button>
-              )}
-              {onScheduleVisit && (
-                <button
-                  type="button"
-                  data-tour="listing-schedule-btn"
-                  onClick={() => onScheduleVisit(listing)}
-                  className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold whitespace-nowrap transition-colors ${
-                    scheduledVisit && scheduledVisit.status !== 'cancelada'
-                      ? isManagedDark
-                        ? 'border-[#34d399]/60 bg-[#0b7a4b]/35 text-[#a7f3d0] hover:bg-[#0b7a4b]/50'
-                        : 'border-[#0b7a4b]/40 bg-[#ecfdf5] text-[#065f46] hover:bg-[#d1fae5]'
-                      : isManagedDark
-                      ? 'border-white/35 bg-white/10 text-white hover:bg-white/20'
-                      : 'border-[#cfd6df] bg-white text-[#0f2342] hover:border-[#0b7a4b] hover:text-[#0b7a4b]'
-                  }`}
-                >
-                  <CalendarPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>
-                    {scheduledVisit && scheduledVisit.status !== 'cancelada'
-                      ? `Visita: ${formatVisitShortDateEs(scheduledVisit.date)} ${scheduledVisit.time}`
-                      : 'Agendar visita'}
-                  </span>
-                </button>
-              )}
-              <button
-                type="button"
-                data-testid="listing-history-btn"
-                onClick={() => setShowPlaceHistoryModal(true)}
-                className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold whitespace-nowrap transition-colors ${
-                  isManagedDark
-                    ? 'border-[#93c5fd]/45 bg-[#1e3a8a]/35 text-[#dbeafe] hover:bg-[#1e3a8a]/55'
-                    : 'border-[#bfdbfe] bg-[#eff6ff] text-[#1e40af] hover:border-[#60a5fa] hover:bg-[#dbeafe]'
-                }`}
-              >
-                <Landmark className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>¿Cómo es la zona?</span>
-              </button>
-              {onVerifyListing &&
-                  (safeListingUrl ? (
-                    <a
-                      href={safeListingUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => {
-                        const targets = buildVerifierLaunchTargets(listing);
-                        const waBlocked = openVerifierWhatsAppTab(targets.waUrl);
-                        // Defer view switch so the browser completes the native target="_blank" link before unmounting
-                        window.setTimeout(() => {
+                  {onOpenDescription && (
+                    <button
+                      type="button"
+                      data-tour="listing-description-btn"
+                      onClick={() => onOpenDescription(listing)}
+                      className={`${sharedBtnBase} ${
+                        isManagedDark
+                          ? 'border-white/35 bg-white/10 text-white hover:bg-white/20'
+                          : 'border-[#cfd6df] bg-white text-[#0f2342] hover:border-[#0073b7] hover:text-[#0073b7]'
+                      }`}
+                    >
+                      <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">Ver Descripción</span>
+                    </button>
+                  )}
+                  {onScheduleVisit && (
+                    <button
+                      type="button"
+                      data-tour="listing-schedule-btn"
+                      onClick={() => onScheduleVisit(listing)}
+                      className={`${sharedBtnBase} ${
+                        scheduledVisit && scheduledVisit.status !== 'cancelada'
+                          ? isManagedDark
+                            ? 'border-[#34d399]/60 bg-[#0b7a4b]/35 text-[#a7f3d0] hover:bg-[#0b7a4b]/50'
+                            : 'border-[#0b7a4b]/40 bg-[#ecfdf5] text-[#065f46] hover:bg-[#d1fae5]'
+                          : isManagedDark
+                          ? 'border-white/35 bg-white/10 text-white hover:bg-white/20'
+                          : 'border-[#cfd6df] bg-white text-[#0f2342] hover:border-[#0b7a4b] hover:text-[#0b7a4b]'
+                      }`}
+                    >
+                      <CalendarPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">
+                        {scheduledVisit && scheduledVisit.status !== 'cancelada'
+                          ? `Visita: ${formatVisitShortDateEs(scheduledVisit.date)} ${scheduledVisit.time}`
+                          : 'Agendar visita'}
+                      </span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    data-testid="listing-history-btn"
+                    onClick={() => setShowPlaceHistoryModal(true)}
+                    className={`${sharedBtnBase} ${
+                      topActionCount === 3 ? 'col-span-2 @[380px]:col-span-1' : ''
+                    } ${
+                      isManagedDark
+                        ? 'border-[#93c5fd]/45 bg-[#1e3a8a]/35 text-[#dbeafe] hover:bg-[#1e3a8a]/55'
+                        : 'border-[#bfdbfe] bg-[#eff6ff] text-[#1e40af] hover:border-[#60a5fa] hover:bg-[#dbeafe]'
+                    }`}
+                  >
+                    <Landmark className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">¿Cómo es la zona?</span>
+                  </button>
+                  {onVerifyListing &&
+                    (safeListingUrl ? (
+                      <a
+                        href={safeListingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => {
+                          const targets = buildVerifierLaunchTargets(listing);
+                          const waBlocked = openVerifierWhatsAppTab(targets.waUrl);
+                          // Defer view switch so the browser completes the native target="_blank" link before unmounting
+                          window.setTimeout(() => {
+                            onVerifyListing(listing, {
+                              waBlocked,
+                              alreadyOpenedTabs: true,
+                            });
+                          }, 60);
+                        }}
+                        aria-label={`Verificar anuncio ${rastreaRef}`}
+                        className="inline-flex h-8.5 w-full min-w-0 items-center justify-center gap-1.5 rounded-lg bg-[#0b7a4b] px-3 text-[11px] font-extrabold whitespace-nowrap text-white shadow-sm transition-colors hover:bg-[#09623d] @[460px]:text-xs"
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span className="truncate">Verificar</span>
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const targets = buildVerifierLaunchTargets(listing);
+                          const waBlocked = openVerifierWhatsAppTab(targets.waUrl);
                           onVerifyListing(listing, {
                             waBlocked,
                             alreadyOpenedTabs: true,
                           });
-                        }, 60);
-                      }}
-                      aria-label={`Verificar anuncio ${rastreaRef}`}
-                      className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#0b7a4b] px-4 text-xs font-extrabold whitespace-nowrap text-white shadow-sm transition-colors hover:bg-[#09623d] sm:min-w-0 sm:flex-1"
-                    >
-                      <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>Verificar</span>
-                    </a>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const targets = buildVerifierLaunchTargets(listing);
-                        const waBlocked = openVerifierWhatsAppTab(targets.waUrl);
-                        onVerifyListing(listing, {
-                          waBlocked,
-                          alreadyOpenedTabs: true,
-                        });
-                      }}
-                      aria-label={`Verificar anuncio ${rastreaRef}`}
-                      className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#0b7a4b] px-4 text-xs font-extrabold whitespace-nowrap text-white shadow-sm transition-colors hover:bg-[#09623d] sm:min-w-0 sm:flex-1"
-                    >
-                      <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>Verificar</span>
-                    </button>
-                  ))}
-            </div>
+                        }}
+                        aria-label={`Verificar anuncio ${rastreaRef}`}
+                        className="inline-flex h-8.5 w-full min-w-0 items-center justify-center gap-1.5 rounded-lg bg-[#0b7a4b] px-3 text-[11px] font-extrabold whitespace-nowrap text-white shadow-sm transition-colors hover:bg-[#09623d] @[460px]:text-xs"
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span className="truncate">Verificar</span>
+                      </button>
+                    ))}
+                </div>
+              );
+            })()}
           </div>
         </div>
 

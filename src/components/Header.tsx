@@ -3,6 +3,7 @@ import { Coins, LogOut, Play, ShoppingCart } from 'lucide-react';
 import { AppView, UserPlan, UserRole } from '../types';
 import { formatPremiumDaysLabel, formatPremiumRemainingLabel } from '../lib/billing';
 import { PROPERTY_GUIDES_CATALOG } from '../lib/propertyGuidesCatalog';
+import { APP_FAQ_ITEMS } from '../lib/appFaq';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 interface HeaderProps {
@@ -71,8 +72,9 @@ const VIEW_TITLES: Record<AppView, string> = {
   certificado: 'Certificado de Inquilino Solvente · Declaración jurada (A+ a G)',
   guias: `Guías Premium · ${PROPERTY_GUIDES_CATALOG.length} guías por tipo de inmueble y operación`,
   historia: 'Historia de… · Provincia, localidad, distrito y barrio',
-  faq: 'Preguntas frecuentes · 44 dudas legales de alquiler y compra en España',
-  blogs: 'Blogs inmobiliarios · 5 referencias prácticas de alquiler y vivienda',
+  faq: 'Preguntas frecuentes inmobiliarias · 44 dudas legales de alquiler y compra en España',
+  'faq-app': 'Preguntas frecuentes · Guía completa de uso de RastreaPisos',
+  blogs: 'Blogs inmobiliarios · 17 referencias, portales y bloques por comprador',
   'asesoria-ia': 'Asesoría jurídica (IA) · Recursos externos independientes',
   crm: 'CRM y Red Comercial · Jerarquía, actividad y comisiones',
   verificador: 'Panel de Verificador · Jornada, acceso y capturas de prueba',
@@ -181,6 +183,7 @@ export function Header({
       view !== 'guias' &&
       view !== 'historia' &&
       view !== 'faq' &&
+      view !== 'faq-app' &&
       view !== 'blogs' &&
       view !== 'asesoria-ia'
     ) {
@@ -237,6 +240,7 @@ export function Header({
       ? [{ label: crmLabel, view: 'crm' as AppView }]
       : []),
     { label: 'Contactar', view: 'contactar' },
+    { label: 'Preguntas frecuentes', view: 'faq-app', count: APP_FAQ_ITEMS.length },
   ];
 
   const utilityMenuItems: {
@@ -247,8 +251,8 @@ export function Header({
   }[] = [
     { label: 'Solvente', view: 'certificado', accent: 'emerald' },
     { label: 'Historia de…', view: 'historia', accent: 'blue' },
-    { label: 'Preguntas frecuentes', view: 'faq', count: 44, accent: 'blue' },
-    { label: 'Blogs inmobiliarios', view: 'blogs', count: 5, accent: 'emerald' },
+    { label: 'Preguntas frecuentes inmobiliarias', view: 'faq', count: 44, accent: 'blue' },
+    { label: 'Blogs inmobiliarios', view: 'blogs', count: 17, accent: 'emerald' },
     { label: 'Asesoría jurídica (IA)', view: 'asesoria-ia', count: 2 },
   ];
 
@@ -287,7 +291,7 @@ export function Header({
 
             <nav
               aria-label="Navegación principal"
-              className="hidden items-center gap-4 md:flex"
+              className="hidden items-center gap-3 md:flex lg:gap-4"
             >
               <button
                 type="button"
@@ -312,6 +316,24 @@ export function Header({
               >
                 Tienda
               </button>
+              {onOpenCart && (
+                <button
+                  type="button"
+                  data-tour="cart-btn"
+                  data-testid="header-cart-desktop-btn"
+                  onClick={onOpenCart}
+                  aria-label={`Abrir carrito (${cartCount} artículos)`}
+                  className="relative inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#d6dee8] bg-white px-2.5 text-xs font-bold text-[#0f2342] transition-colors hover:border-[#ff4d36] hover:text-[#ff4d36]"
+                >
+                  <ShoppingCart className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Carrito</span>
+                  {cartCount > 0 && (
+                    <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#ff4d36] px-1 text-[10px] font-extrabold text-white tabular-nums">
+                      {cartCount}
+                    </span>
+                  )}
+                </button>
+              )}
               {!isAuthenticated && (
                 <div className="relative" ref={guestDropdownRef}>
                   <button
@@ -324,6 +346,7 @@ export function Header({
                       currentView === 'certificado' ||
                       currentView === 'historia' ||
                       currentView === 'faq' ||
+                      currentView === 'faq-app' ||
                       currentView === 'blogs' ||
                       currentView === 'guias' ||
                       currentView === 'asesoria-ia'
@@ -345,7 +368,7 @@ export function Header({
                     <div
                       role="menu"
                       aria-label="Guías, FAQ y utilidades"
-                      className="absolute left-0 mt-2.5 w-64 overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white p-2 shadow-xl"
+                      className="absolute left-0 mt-2.5 w-72 overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white p-2 shadow-xl"
                     >
                       <div className="space-y-0.5">
                         {utilityMenuItems.map((item) => (
@@ -361,7 +384,7 @@ export function Header({
                                 : 'text-[#06143d] hover:bg-[#f4f6f9]'
                             }`}
                           >
-                            <span className="truncate">{item.label}</span>
+                            <span className="leading-snug">{item.label}</span>
                             {typeof item.count === 'number' && (
                               <span className="ml-2 shrink-0 rounded bg-[#eef2f6] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#475569] tabular-nums">
                                 {item.count}
@@ -466,10 +489,10 @@ export function Header({
             {onOpenCart && (
               <button
                 type="button"
-                data-tour="cart-btn"
+                data-tour="cart-btn-mobile"
                 onClick={onOpenCart}
                 aria-label={`Abrir carrito (${cartCount} artículos)`}
-                className="relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[#d6dee8] bg-white px-2.5 text-xs font-bold text-[#0f2342] transition-colors hover:border-[#ff4d36] hover:text-[#ff4d36]"
+                className="relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[#d6dee8] bg-white px-2.5 text-xs font-bold text-[#0f2342] transition-colors hover:border-[#ff4d36] hover:text-[#ff4d36] md:hidden"
               >
                 <ShoppingCart className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden sm:inline">Carrito</span>
@@ -482,7 +505,7 @@ export function Header({
             )}
 
             {isAuthenticated ? (
-              <div className="flex items-center gap-1.5 sm:gap-3 lg:gap-4">
+              <div className="flex items-center gap-1.5 sm:gap-2.5 lg:gap-3.5">
                 <div className="relative" ref={dropdownRef}>
                   <button
                     type="button"
@@ -532,8 +555,8 @@ export function Header({
                       aria-label="Opciones de Mi cuenta"
                       className={`absolute right-0 mt-2.5 max-h-[82vh] overflow-y-auto rounded-2xl border border-[#e2e8f0] bg-white shadow-xl ${
                         isPartnerRestrictedRole
-                          ? 'w-[min(94vw,440px)]'
-                          : 'w-[min(94vw,660px)]'
+                          ? 'w-[min(94vw,460px)]'
+                          : 'w-[min(96vw,740px)]'
                       }`}
                     >
                       {userInfo && (
@@ -583,6 +606,7 @@ export function Header({
                                 key={item.view}
                                 role="menuitem"
                                 type="button"
+                                data-testid={`account-menu-${item.view}`}
                                 onClick={() => handleSelect(item.view)}
                                 className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[13px] font-bold transition-colors ${
                                   currentView === item.view
@@ -629,7 +653,7 @@ export function Header({
                                     : 'text-[#06143d] hover:bg-[#f4f6f9]'
                                 }`}
                               >
-                                <span className="truncate">{item.label}</span>
+                                <span className="leading-snug">{item.label}</span>
                                 {typeof item.count === 'number' && (
                                   <span className="ml-2 shrink-0 rounded bg-[#eef2f6] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#475569] tabular-nums">
                                     {item.count}
@@ -722,7 +746,7 @@ export function Header({
                   className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#d6dee8] bg-white px-2 text-xs font-bold text-[#0f2342] transition-colors hover:border-[#ff4d36] hover:text-[#ff4d36] sm:px-3"
                 >
                   <LogOut className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Salir</span>
+                  <span className="hidden lg:inline">Salir</span>
                 </button>
               </div>
             ) : (

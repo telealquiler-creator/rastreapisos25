@@ -366,6 +366,35 @@ export function parseOverpassResponse(
   return buckets;
 }
 
+const nearbyPoiCache = new Map<string, Record<ZonePoiCategoryId, ZonePoiItem[]>>();
+
+export async function fetchNearbyPois(
+  lat: number,
+  lng: number,
+  radiusMeters = 1000,
+  options?: { signal?: AbortSignal; forceRefresh?: boolean }
+): Promise<Record<ZonePoiCategoryId, ZonePoiItem[]>> {
+  const cacheKey = `${lat.toFixed(4)},${lng.toFixed(4)}:${radiusMeters}`;
+  if (!options?.forceRefresh && nearbyPoiCache.has(cacheKey)) {
+    return nearbyPoiCache.get(cacheKey)!;
+  }
+
+  const query = buildOverpassQuery(lat, lng, radiusMeters);
+  const res = await fetch('https://overpass-api.de/api/interpreter', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+    body: `data=${encodeURIComponent(query)}`,
+    signal: options?.signal,
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+  const json = await res.json();
+  const parsed = parseOverpassResponse(json, lat, lng, 10);
+  nearbyPoiCache.set(cacheKey, parsed);
+  return parsed;
+}
+
 export function buildGoogleMapsPlaceUrl(
   query: string,
   lat: number,

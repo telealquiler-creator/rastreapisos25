@@ -25,14 +25,26 @@ export interface FaqBlockMeta {
   activeBtn: string;
 }
 
+export type BlogBlockId = 'alquiler' | 'portales' | 'compradores';
+
+export interface BlogBlockMeta {
+  id: BlogBlockId;
+  label: string;
+  shortLabel: string;
+  subtitle: string;
+  activeBtn: string;
+}
+
 export interface RealEstateBlog {
   id: string;
+  blockId: BlogBlockId;
   name: string;
   shortName: string;
-  url: string;
+  url?: string;
   displayUrl: string;
   summary: string;
   highlights: string[];
+  checklist?: string[];
   tags: string[];
   badge: string;
   accentBg: string;
@@ -40,6 +52,30 @@ export interface RealEstateBlog {
   accentBorder: string;
   btnClass: string;
 }
+
+export const BLOG_BLOCKS: ReadonlyArray<BlogBlockMeta> = [
+  {
+    id: 'alquiler',
+    label: 'Alquiler y derechos del inquilino',
+    shortLabel: 'Alquiler y derechos',
+    subtitle: 'Guías prácticas, LAU, fianzas y conflictos frecuentes',
+    activeBtn: 'bg-[#06143d] text-white border-[#06143d]',
+  },
+  {
+    id: 'portales',
+    label: 'Blogs de portales inmobiliarios',
+    shortLabel: 'Portales',
+    subtitle: 'Fotocasa, pisos.com, yaencontre y habitaclia',
+    activeBtn: 'bg-[#0073b7] text-white border-[#0073b7]',
+  },
+  {
+    id: 'compradores',
+    label: 'Bloques por tipo de comprador',
+    shortLabel: 'Por tipo de comprador',
+    subtitle: 'Viviendas, garajes, terrenos, edificios, hoteles, casas y chalets',
+    activeBtn: 'bg-[#0b7a4b] text-white border-[#0b7a4b]',
+  },
+];
 
 export const FAQ_LEGAL_NOTE =
   'Nota legal general: Toda la información está basada en la normativa estatal vigente en España —Ley de Arrendamientos Urbanos [LAU], Código Civil y Ley de Vivienda— y tiene carácter orientativo. Determinadas comunidades autónomas y municipios tienen regulaciones específicas en materia de fianzas, zonas tensionadas o impuestos.';
@@ -605,8 +641,10 @@ export const FAQ_ITEMS: ReadonlyArray<FaqItem> = [
 ];
 
 export const REAL_ESTATE_BLOGS: ReadonlyArray<RealEstateBlog> = [
+  // === BLOQUE 1: ALQUILER Y DERECHOS (5) ===
   {
     id: 'idealista-news',
+    blockId: 'alquiler',
     name: 'Idealista News',
     shortName: 'Idealista News',
     url: 'https://www.idealista.com/news/',
@@ -627,6 +665,7 @@ export const REAL_ESTATE_BLOGS: ReadonlyArray<RealEstateBlog> = [
   },
   {
     id: 'sindicato-inquilinas',
+    blockId: 'alquiler',
     name: 'Sindicato de Inquilinas',
     shortName: 'Sindicato de Inquilinas',
     url: 'https://www.inquilinato.org/faqs/',
@@ -647,6 +686,7 @@ export const REAL_ESTATE_BLOGS: ReadonlyArray<RealEstateBlog> = [
   },
   {
     id: 'consumo-responde',
+    blockId: 'alquiler',
     name: 'Consumo Responde',
     shortName: 'Consumo Responde',
     url: 'https://www.consumoresponde.es/',
@@ -667,6 +707,7 @@ export const REAL_ESTATE_BLOGS: ReadonlyArray<RealEstateBlog> = [
   },
   {
     id: 'plan-proteccion-alquiler',
+    blockId: 'alquiler',
     name: 'Blog de Plan de Protección de Alquiler',
     shortName: 'Plan Protección Alquiler',
     url: 'https://www.plandeprotecciondealquiler.com/',
@@ -687,6 +728,7 @@ export const REAL_ESTATE_BLOGS: ReadonlyArray<RealEstateBlog> = [
   },
   {
     id: 'alquiler-seguro',
+    blockId: 'alquiler',
     name: 'Blog de Alquiler Seguro',
     shortName: 'Alquiler Seguro',
     url: 'https://www.alquilerseguro.es/blog/',
@@ -704,6 +746,302 @@ export const REAL_ESTATE_BLOGS: ReadonlyArray<RealEstateBlog> = [
     accentText: 'text-[#065f46]',
     accentBorder: 'border-[#a7f3d0]',
     btnClass: 'bg-[#0b7a4b] hover:bg-[#065f46]',
+  },
+
+  // === BLOQUE 2: PORTALES INMOBILIARIOS (4) ===
+  {
+    id: 'fotocasa-life',
+    blockId: 'portales',
+    name: 'Fotocasa Life',
+    shortName: 'Fotocasa',
+    url: 'https://www.fotocasa.es/fotocasa-life/',
+    displayUrl: 'fotocasa.es/fotocasa-life',
+    badge: 'Portal · Fotocasa',
+    summary:
+      'Blog oficial de Fotocasa muy completo sobre compraventa, hipotecas, reformas, ayudas para jóvenes, informes de precios y guías paso a paso tanto para inquilinos como para compradores.',
+    highlights: [
+      'Simulaciones y guías sobre hipotecas, arras, ITP e IVA',
+      'Índices mensuales de evolución del precio del alquiler y la compra',
+      'Consejos de reformas, eficiencia energética y decoración',
+    ],
+    tags: ['Fotocasa', 'Hipotecas', 'Precios', 'Compraventa', 'Alquiler'],
+    accentBg: 'bg-[#eff6ff]',
+    accentText: 'text-[#1d4ed8]',
+    accentBorder: 'border-[#bfdbfe]',
+    btnClass: 'bg-[#1d4ed8] hover:bg-[#1e40af]',
+  },
+  {
+    id: 'pisos-al-dia',
+    blockId: 'portales',
+    name: 'Pisos.com · Pisos al Día',
+    shortName: 'pisos.com',
+    url: 'https://www.pisos.com/aldia/',
+    displayUrl: 'pisos.com/aldia',
+    badge: 'Portal · pisos.com',
+    summary:
+      'Portal informativo de pisos.com con artículos claros sobre fiscalidad inmobiliaria, trámites ante notario, situación del mercado en España y tendencias de compra e inversión.',
+    highlights: [
+      'Actualidad diaria del mercado inmobiliario español y autonómico',
+      'Guías prácticas de impuestos, herencias, hipotecas y contratos',
+      'Consejos para vender o comprar directo sin sobresaltos',
+    ],
+    tags: ['pisos.com', 'Fiscalidad', 'Mercado', 'Notaría', 'Tendencias'],
+    accentBg: 'bg-[#eef2ff]',
+    accentText: 'text-[#3730a3]',
+    accentBorder: 'border-[#c7d2fe]',
+    btnClass: 'bg-[#3730a3] hover:bg-[#312e81]',
+  },
+  {
+    id: 'yaencontre-noticias',
+    blockId: 'portales',
+    name: 'Yaencontre · Noticias y guías',
+    shortName: 'yaencontre',
+    url: 'https://www.yaencontre.com/noticias/',
+    displayUrl: 'yaencontre.com/noticias',
+    badge: 'Portal · yaencontre',
+    summary:
+      'Espacio editorial de yaencontre con análisis de barrios, legislación de vivienda, trucos para negociar el precio de compra y consejos para elegir entre alquiler o hipoteca.',
+    highlights: [
+      'Guías sobre alquiler con opción a compra, avales y gastos de escritura',
+      'Análisis de rentabilidad por ciudades y tipos de inmueble',
+      'Consejos de ahorro energético y rehabilitación de viviendas',
+    ],
+    tags: ['yaencontre', 'Negociación', 'Barrios', 'Rentabilidad', 'Legislación'],
+    accentBg: 'bg-[#fff1f2]',
+    accentText: 'text-[#be123c]',
+    accentBorder: 'border-[#fecdd3]',
+    btnClass: 'bg-[#be123c] hover:bg-[#9f1239]',
+  },
+  {
+    id: 'habitaclia-blog',
+    blockId: 'portales',
+    name: 'Habitaclia · Blog',
+    shortName: 'habitaclia',
+    url: 'https://blog.habitaclia.com/',
+    displayUrl: 'blog.habitaclia.com',
+    badge: 'Portal · habitaclia',
+    summary:
+      'Blog muy enfocado en la Comunitat Valenciana, Cataluña y el arco mediterráneo, con guías prácticas para compradores de vivienda, segunda residencia, locales y plazas de garaje.',
+    highlights: [
+      'Fuerte enfoque mediterráneo (Valencia, Alicante, Castellón y costa)',
+      'Consejos claros para primera vivienda y segundas residencias',
+      'Artículos prácticos sobre comunidades de propietarios y reformas',
+    ],
+    tags: ['habitaclia', 'Mediterráneo', 'Segunda residencia', 'Comunidad', 'Reformas'],
+    accentBg: 'bg-[#fff7ed]',
+    accentText: 'text-[#c2410c]',
+    accentBorder: 'border-[#fed7aa]',
+    btnClass: 'bg-[#ea580c] hover:bg-[#c2410c]',
+  },
+
+  // === BLOQUE 3: POR TIPO DE COMPRADOR (8) ===
+  {
+    id: 'compradores-viviendas',
+    blockId: 'compradores',
+    name: 'Compradores de viviendas',
+    shortName: 'Viviendas',
+    displayUrl: 'Guía interna · Pisos, estudios y áticos',
+    badge: 'Compradores · Viviendas',
+    summary:
+      'Todo lo que debes comprobar antes de comprar un piso, apartamento, estudio, ático o dúplex: ahorros necesarios, impuestos (ITP o IVA+AJD), arras con cláusula hipotecaria y vicios ocultos.',
+    highlights: [
+      'Calcula ~30 % de ahorro (20 % entrada + ~10 % de impuestos y notaría)',
+      'Incluye cláusula suspensiva de financiación en las arras',
+      'Verifica Nota Simple, IBI, derramas de comunidad, CEE e ITE/IEE',
+    ],
+    checklist: [
+      'Consultar el valor de referencia de Catastro antes de ofertar para calcular el ITP real.',
+      'Comprobar orientación, ruido de calle, ascensor y cuotas ordinarias/extraordinarias.',
+      'Confirmar si la vivienda tiene inquilinos con contrato vigente o cargas hipotecarias.',
+      'Comparar el precio €/m² con la media del barrio en RastreaPisos.',
+    ],
+    tags: ['Viviendas', 'Pisos', 'ITP', 'Arras', 'Hipoteca'],
+    accentBg: 'bg-[#ecfdf5]',
+    accentText: 'text-[#065f46]',
+    accentBorder: 'border-[#a7f3d0]',
+    btnClass: 'bg-[#0b7a4b] hover:bg-[#065f46]',
+  },
+  {
+    id: 'compradores-garajes',
+    blockId: 'compradores',
+    name: 'Compradores de garajes',
+    shortName: 'Garajes',
+    displayUrl: 'Guía interna · Plazas y parkings',
+    badge: 'Compradores · Garajes',
+    summary:
+      'Guía práctica para comprar una plaza de garaje para uso propio o inversión: dimensiones reales, acceso de rampa, rentabilidad neta y fiscalidad diferente si se compra suelta o vinculada a vivienda.',
+    highlights: [
+      'En obra nueva independiente el IVA es del 21 % (no del 10 %)',
+      'Prueba físicamente a maniobrar y aparcar tu coche antes de firmar',
+      'Revisa la cuota de comunidad, IBI y derramas de puerta/ventilación',
+    ],
+    checklist: [
+      'Verificar en Nota Simple si es finca independiente o anejo indivisible de un piso.',
+      'Comprobar si permite instalar punto de recarga para coche eléctrico (comunicación previa).',
+      'Calcular rentabilidad neta anual: alquiler mensual × 12 − comunidad − IBI − seguro.',
+      'Revisar si el edificio tiene humedades en sótano o problemas de licencia de vado.',
+    ],
+    tags: ['Garajes', 'Parking', 'Rentabilidad', 'IVA 21%', 'Inversión'],
+    accentBg: 'bg-[#f8fafc]',
+    accentText: 'text-[#334155]',
+    accentBorder: 'border-[#cbd5e1]',
+    btnClass: 'bg-[#334155] hover:bg-[#0f2342]',
+  },
+  {
+    id: 'compradores-terrenos',
+    blockId: 'compradores',
+    name: 'Compradores de terrenos',
+    shortName: 'Terrenos',
+    displayUrl: 'Guía interna · Parcelas urbanas y rústicas',
+    badge: 'Compradores · Terrenos',
+    summary:
+      'Clave imprescindible antes de comprar un solar o parcela: distinguir suelo urbano, urbanizable o rústico, revisar edificabilidad en el ayuntamiento y comprobar acceso real a agua, luz y saneamiento.',
+    highlights: [
+      'Solicita siempre una cédula urbanística en el ayuntamiento',
+      'Comprueba linderos reales en Catastro vs. Registro (posibles excesos)',
+      'Ojo con impuestos: 21 % de IVA si vende empresa o ITP si vende particular',
+    ],
+    checklist: [
+      'Confirmar si está clasificado como suelo urbano consolidado antes de proyectar obra.',
+      'Verificar retranqueos, altura máxima permitida y porcentaje de ocupabilidad.',
+      'Presupuestar acometidas de agua, electricidad, alcantarillado y estudio geotécnico.',
+      'Comprobar servidumbres de paso, líneas eléctricas o afecciones de barrancos/costas.',
+    ],
+    tags: ['Terrenos', 'Parcelas', 'Suelo urbano', 'Rústico', 'Edificabilidad'],
+    accentBg: 'bg-[#f7fee7]',
+    accentText: 'text-[#3f6212]',
+    accentBorder: 'border-[#d9f99d]',
+    btnClass: 'bg-[#4d7c0f] hover:bg-[#3f6212]',
+  },
+  {
+    id: 'compradores-edificios',
+    blockId: 'compradores',
+    name: 'Compradores de edificios',
+    shortName: 'Edificios',
+    displayUrl: 'Guía interna · Activos patrimoniales',
+    badge: 'Compradores · Edificios',
+    summary:
+      'Checklist técnico, legal y financiero para inversores que compran un edificio completo (residencial o mixto): división horizontal, contratos en vigor, rehabilitación energética y estado estructural.',
+    highlights: [
+      'Audita cada contrato de alquiler (duración, renta antigua, fianzas depositadas)',
+      'Revisa la ITE/IEE, cimentación, cubiertas, bajantes y cuadro eléctrico general',
+      'Evalúa potencial de división horizontal, cambio de uso o mejora de rentas',
+    ],
+    checklist: [
+      'Solicitar Nota Simple de todo el inmueble y verificar deudas de IBI, basuras y suministros.',
+      'Encargar inspección de arquitecto/aparejador con estimación de CapEx a 5 y 10 años.',
+      'Comprobar si el edificio goza de protección patrimonial que limite reformas o fachadas.',
+      'Analizar fiscalidad de la operación (compraventa de activo vs. sociedad, ITP/AJD o IVA).',
+    ],
+    tags: ['Edificios', 'Patrimonio', 'División horizontal', 'ITE', 'Inversión'],
+    accentBg: 'bg-[#eef2ff]',
+    accentText: 'text-[#3730a3]',
+    accentBorder: 'border-[#c7d2fe]',
+    btnClass: 'bg-[#3730a3] hover:bg-[#312e81]',
+  },
+  {
+    id: 'compradores-hoteles',
+    blockId: 'compradores',
+    name: 'Compradores de hoteles',
+    shortName: 'Hoteles',
+    displayUrl: 'Guía interna · Activos turísticos',
+    badge: 'Compradores · Hoteles',
+    summary:
+      'Aspectos críticos para adquirir un hotel, hostal o edificio de apartamentos turísticos: licencia de actividad vigente, normativa autonómica de turismo, métricas de ocupación y posibles subrogaciones de personal.',
+    highlights: [
+      'Verifica licencia urbanística y registro turístico oficial sin sanciones abiertas',
+      'Audita ocupación histórica, tarifa media (ADR), RevPAR y estacionalidad',
+      'Revisa normativa municipal de zonas saturadas antes de asumir ampliaciones',
+    ],
+    checklist: [
+      'Comprobar contratos con operadores, turoperadores, mantenimiento de ascensores y clima.',
+      'Revisar plantilla subrogable (convenio de hostelería y antigüedad laboral) si es unidad productiva.',
+      'Validar cumplimiento estricto de accesibilidad, incendios y normativa sanitaria.',
+      'Analizar costes de reforma por habitación (FF&E) y reposicionamiento de categoría.',
+    ],
+    tags: ['Hoteles', 'Turismo', 'Licencia', 'RevPAR', 'Due diligence'],
+    accentBg: 'bg-[#faf5ff]',
+    accentText: 'text-[#6b21a8]',
+    accentBorder: 'border-[#e9d5ff]',
+    btnClass: 'bg-[#7e22ce] hover:bg-[#6b21a8]',
+  },
+  {
+    id: 'compradores-casas',
+    blockId: 'compradores',
+    name: 'Compradores de casas',
+    shortName: 'Casas',
+    displayUrl: 'Guía interna · Unifamiliares y adosadas',
+    badge: 'Compradores · Casas',
+    summary:
+      'Qué revisar al comprar una casa unifamiliar, adosada o de pueblo: estado del tejado y fachada, medianeras, humedades por capilaridad, correspondencia exacta de metros entre Registro y Catastro.',
+    highlights: [
+      'Inspecciona cubierta, canalones, bajantes y humedades en planta baja',
+      'Comprueba que todas las reformas y ampliaciones estén declaradas e inscritas',
+      'Revisa las servidumbres de luces, vistas o paso con viviendas colindantes',
+    ],
+    checklist: [
+      'Pedir recibos anuales de IBI, basura, agua, luz y comunidad (si pertenece a urbanización).',
+      'Revisar el aislamiento térmico de ventanas y el estado de la instalación eléctrica antigua.',
+      'Comprobar acceso rodado, aparcamiento propio o garaje y regulación de reformas en casco antiguo.',
+      'Valorar costes reales de mantenimiento anual frente a un piso en comunidad.',
+    ],
+    tags: ['Casas', 'Adosadas', 'Unifamiliares', 'Tejado', 'Catastro'],
+    accentBg: 'bg-[#fffbeb]',
+    accentText: 'text-[#92400e]',
+    accentBorder: 'border-[#fde68a]',
+    btnClass: 'bg-[#b45309] hover:bg-[#92400e]',
+  },
+  {
+    id: 'compradores-casas-campo',
+    blockId: 'compradores',
+    name: 'Compradores de casas de campo',
+    shortName: 'Casas de campo',
+    displayUrl: 'Guía interna · Fincas rústicas',
+    badge: 'Compradores · Casa de campo',
+    summary:
+      'Imprescindible en fincas rústicas y casas de campo de la provincia de Valencia y toda España: legalidad de la construcción, escritura de vivienda (no solo almacén agrícola), suministro de agua y luz, y fosa séptica.',
+    highlights: [
+      'Comprueba que la vivienda figure legalmente inscrita como tal (no solo aperos)',
+      'Verifica derechos de agua (red municipal, pozo legalizado o acciones de riego)',
+      'Ten en cuenta que los bancos suelen financiar menos % en suelo rústico',
+    ],
+    checklist: [
+      'Revisar si tiene licencia de obra antigua, prescripción urbanística o expediente abierto.',
+      'Comprobar conexión eléctrica (red convencional vs. placas solares con baterías).',
+      'Verificar estado de la fosa séptica/depuradora y si cumple la normativa medioambiental.',
+      'Confirmar acceso por camino público asfaltado o servidumbre de paso inscrita en Registro.',
+    ],
+    tags: ['Casa de campo', 'Rústico', 'Pozo', 'Solares', 'Legalización'],
+    accentBg: 'bg-[#f0fdf4]',
+    accentText: 'text-[#166534]',
+    accentBorder: 'border-[#bbf7d0]',
+    btnClass: 'bg-[#15803d] hover:bg-[#166534]',
+  },
+  {
+    id: 'compradores-chalets',
+    blockId: 'compradores',
+    name: 'Compradores de chalets',
+    shortName: 'Chalets',
+    displayUrl: 'Guía interna · Chalets independientes',
+    badge: 'Compradores · Chalets',
+    summary:
+      'Guía específica para comprar un chalet independiente o en urbanización: legalización de la piscina, cerramiento de parcela, eficiencia energética (aerotermia/solar), fibra óptica y costes de mantenimiento.',
+    highlights: [
+      'Confirma que la piscina, paellero y pérgolas estén legalizados en escritura/Catastro',
+      'Revisa la cuota de urbanización (seguridad, iluminación, viales y mantenimiento)',
+      'Valora ahorro con aerotermia y placas solares para climatización y piscina',
+    ],
+    checklist: [
+      'Verificar linderos y vallado perimetral para evitar conflictos con parcelas vecinas.',
+      'Revisar estado de depuradora, vaso de piscina, riego automático y arbolado de gran porte.',
+      'Confirmar cobertura real de fibra óptica y transporte público/colegios si es residencia habitual.',
+      'Comprobar sistema de alarma, accesos a autovías (CV-35, A-3, A-7) y servicios cercanos.',
+    ],
+    tags: ['Chalets', 'Piscina', 'Urbanización', 'Solar', 'Fibra'],
+    accentBg: 'bg-[#ecfeff]',
+    accentText: 'text-[#155e75]',
+    accentBorder: 'border-[#a5f3fc]',
+    btnClass: 'bg-[#0e7490] hover:bg-[#155e75]',
   },
 ];
 
@@ -745,17 +1083,23 @@ export function filterFaqItems(
   });
 }
 
-export function filterRealEstateBlogs(rawQuery: string): RealEstateBlog[] {
+export function filterRealEstateBlogs(
+  rawQuery: string,
+  blockFilter: 'todos' | BlogBlockId = 'todos'
+): RealEstateBlog[] {
   const query = normalizeFaqSearchText(rawQuery);
-  if (!query) return [...REAL_ESTATE_BLOGS];
   return REAL_ESTATE_BLOGS.filter((blog) => {
+    if (blockFilter !== 'todos' && blog.blockId !== blockFilter) return false;
+    if (!query) return true;
     const haystack = normalizeFaqSearchText(
       [
         blog.name,
+        blog.shortName,
         blog.badge,
         blog.summary,
         blog.displayUrl,
         ...blog.highlights,
+        ...(blog.checklist ?? []),
         ...blog.tags,
       ].join(' ')
     );

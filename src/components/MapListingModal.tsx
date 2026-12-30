@@ -153,9 +153,7 @@ export function MapListingModal({
 
   const hasStreet = Boolean(listing.street && listing.street.trim());
   const addressText = hasStreet
-    ? showStreetNumber && listing.streetNumber
-      ? `${listing.street}, ${listing.streetNumber}`
-      : listing.street
+    ? listing.street
     : listing.neighborhood || listing.city;
   const hasHiddenStreetNumber = Boolean(
     hasStreet && listing.streetNumber && !showStreetNumber

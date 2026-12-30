@@ -15,10 +15,9 @@ import {
   ZonePoiItem,
   buildGoogleMapsPlaceUrl,
   buildGoogleMapsStreetUrl,
-  buildOverpassQuery,
   createEmptyPoiBuckets,
+  fetchNearbyPois,
   formatDistanceLabel,
-  parseOverpassResponse,
 } from '../lib/zoneExplorer';
 
 interface ZoneNearbyMapProps {
@@ -33,8 +32,6 @@ interface ZoneNearbyMapProps {
 
 const RADIUS_OPTIONS = [600, 1000, 1800] as const;
 type RadiusOption = (typeof RADIUS_OPTIONS)[number];
-
-const poiCache = new Map<string, Record<ZonePoiCategoryId, ZonePoiItem[]>>();
 
 function escapeHtml(raw: string): string {
   return raw
@@ -161,40 +158,30 @@ export function ZoneNearbyMap({
     map.setView([lat, lng], zoomForRadius, { animate: true });
   }, [radiusMeters, lat, lng]);
 
-  // Fetch live POIs from OpenStreetMap Overpass API with caching & graceful fallback
+  // Fetch live POIs from OpenStreetMap Overpass API via shared cache
   useEffect(() => {
-    const cacheKey = `${lat.toFixed(4)},${lng.toFixed(4)}:${radiusMeters}`;
-    if (retryToken === 0 && poiCache.has(cacheKey)) {
-      setBuckets(poiCache.get(cacheKey)!);
-      setLoading(false);
-      setErrorMsg(null);
-      return;
-    }
-
+    let active = true;
+    let timedOut = false;
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 11000);
+    const timeoutId = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 11000);
     setLoading(true);
     setErrorMsg(null);
 
-    const query = buildOverpassQuery(lat, lng, radiusMeters);
-    fetch('https://overpass-api.de/api/interpreter', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-      body: `data=${encodeURIComponent(query)}`,
+    fetchNearbyPois(lat, lng, radiusMeters, {
       signal: controller.signal,
+      forceRefresh: retryToken > 0,
     })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then((json) => {
-        const parsed = parseOverpassResponse(json, lat, lng, 10);
-        poiCache.set(cacheKey, parsed);
+      .then((parsed) => {
+        if (!active) return;
         setBuckets(parsed);
         setLoading(false);
       })
       .catch(() => {
-        if (controller.signal.aborted) {
+        if (!active) return;
+        if (timedOut) {
           setErrorMsg(
             'El mapa en directo ha tardado demasiado. Usa los enlaces directos de Google Maps de abajo para consultar cada servicio al instante.'
           );
@@ -210,6 +197,7 @@ export function ZoneNearbyMap({
       });
 
     return () => {
+      active = false;
       window.clearTimeout(timeoutId);
       controller.abort();
     };

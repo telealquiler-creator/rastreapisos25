@@ -17,6 +17,8 @@ import {
   X,
 } from 'lucide-react';
 import {
+  BLOG_BLOCKS,
+  BlogBlockId,
   FAQ_BLOCKS,
   FAQ_ITEMS,
   FAQ_LEGAL_NOTE,
@@ -53,11 +55,13 @@ export function FaqAndBlogsView({
 }: FaqAndBlogsViewProps) {
   const [activeTab, setActiveTab] = useState<FaqBlogsTab>(initialTab);
   const [blockFilter, setBlockFilter] = useState<'todos' | FaqBlockId>('todos');
+  const [blogBlockFilter, setBlogBlockFilter] = useState<'todos' | BlogBlockId>('todos');
   const [faqQuery, setFaqQuery] = useState('');
   const [blogQuery, setBlogQuery] = useState('');
   const [expandedIds, setExpandedIds] = useState<Set<string>>(
     () => new Set(['faq-1', 'faq-21', 'faq-32'])
   );
+  const [expandedBlogIds, setExpandedBlogIds] = useState<Set<string>>(() => new Set());
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -75,9 +79,30 @@ export function FaqAndBlogsView({
   );
 
   const filteredBlogs = useMemo(
-    () => filterRealEstateBlogs(blogQuery),
-    [blogQuery]
+    () => filterRealEstateBlogs(blogQuery, blogBlockFilter),
+    [blogQuery, blogBlockFilter]
   );
+
+  const blogBlockCounts = useMemo(() => {
+    const map: Record<BlogBlockId, number> = {
+      alquiler: 0,
+      portales: 0,
+      compradores: 0,
+    };
+    for (const blog of REAL_ESTATE_BLOGS) {
+      map[blog.blockId] += 1;
+    }
+    return map;
+  }, []);
+
+  const toggleBlogChecklist = (id: string) => {
+    setExpandedBlogIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const groupedFaqs = useMemo(() => {
     const groups: Array<{
@@ -220,7 +245,7 @@ export function FaqAndBlogsView({
               <p className="mt-1.5 text-sm leading-relaxed text-[#cbd5e1]">
                 {activeTab === 'faq'
                   ? 'Macro-guía práctica con 44 respuestas claras para inquilinos de piso completo, habitaciones en piso compartido y compradores de vivienda en España.'
-                  : 'Selección de los 5 blogs y portales españoles más útiles para resolver dudas reales de contratos, fianzas, suministros, averías y convivencia.'}
+                  : `Blogs y guías por portal (Fotocasa, pisos.com, yaencontre, habitaclia) y por tipo de comprador (viviendas, garajes, terrenos, edificios, hoteles, casas, casas de campo y chalets).`}
               </p>
             </div>
             <div className="flex shrink-0 gap-2 text-center">
@@ -582,7 +607,7 @@ export function FaqAndBlogsView({
                 type="search"
                 value={blogQuery}
                 onChange={(e) => setBlogQuery(e.target.value)}
-                placeholder="Filtrar blogs (suministros, fianzas, LAU, oficial, conflictos…)"
+                placeholder="Filtrar blogs o compradores (Fotocasa, garajes, terrenos, hoteles, chalets, fianzas…)"
                 className="w-full rounded-xl border border-[#cbd5e1] bg-[#f8fafc] py-2.5 pr-9 pl-9 text-sm font-medium text-[#0f2342] placeholder-[#64748b] focus:border-[#0073b7] focus:bg-white focus:outline-none"
               />
               {blogQuery && (
@@ -596,87 +621,160 @@ export function FaqAndBlogsView({
                 </button>
               )}
             </div>
+
+            <div className="mt-3.5 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setBlogBlockFilter('todos')}
+                className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+                  blogBlockFilter === 'todos'
+                    ? 'border-[#06143d] bg-[#06143d] text-white'
+                    : 'border-[#d6dee8] bg-white text-[#334155] hover:bg-[#f1f5f9]'
+                }`}
+              >
+                Todos los bloques ({REAL_ESTATE_BLOGS.length})
+              </button>
+              {BLOG_BLOCKS.map((block) => {
+                const isActive = blogBlockFilter === block.id;
+                return (
+                  <button
+                    key={block.id}
+                    type="button"
+                    data-testid={`blog-block-filter-${block.id}`}
+                    onClick={() => setBlogBlockFilter(block.id)}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+                      isActive
+                        ? block.activeBtn
+                        : 'border-[#d6dee8] bg-white text-[#334155] hover:bg-[#f1f5f9]'
+                    }`}
+                  >
+                    {block.shortLabel} ({blogBlockCounts[block.id]})
+                  </button>
+                );
+              })}
+            </div>
+
             <p className="mt-2.5 text-xs font-semibold text-[#64748b] tabular-nums">
-              {filteredBlogs.length} de {REAL_ESTATE_BLOGS.length} blogs y portales recomendados
+              {filteredBlogs.length} de {REAL_ESTATE_BLOGS.length} blogs y guías recomendadas
             </p>
           </div>
 
           {filteredBlogs.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#cbd5e1] bg-white p-10 text-center">
               <p className="font-display text-base font-extrabold text-[#06143d]">
-                No hay blogs que coincidan con «{blogQuery}»
+                No hay blogs ni guías que coincidan con «{blogQuery}»
               </p>
               <button
                 type="button"
-                onClick={() => setBlogQuery('')}
+                onClick={() => {
+                  setBlogQuery('');
+                  setBlogBlockFilter('todos');
+                }}
                 className="mt-3 rounded-lg bg-[#0073b7] px-4 py-2 text-xs font-bold text-white hover:bg-[#005a8f]"
               >
-                Mostrar los 5 blogs
+                Mostrar los {REAL_ESTATE_BLOGS.length} bloques
               </button>
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
-              {filteredBlogs.map((blog) => (
-                <article
-                  key={blog.id}
-                  data-testid={`blog-card-${blog.id}`}
-                  className={`flex flex-col justify-between rounded-2xl border ${blog.accentBorder} bg-white p-5 transition-shadow hover:shadow-sm`}
-                >
-                  <div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span
-                        className={`rounded-md border px-2 py-0.5 text-[11px] font-extrabold ${blog.accentBg} ${blog.accentBorder} ${blog.accentText}`}
-                      >
-                        {blog.badge}
-                      </span>
-                      <span className="font-mono text-[11px] font-semibold text-[#64748b]">
-                        {blog.displayUrl}
-                      </span>
-                    </div>
-
-                    <h2 className="mt-2.5 font-display text-lg font-extrabold text-[#06143d]">
-                      {blog.name}
-                    </h2>
-                    <p className="mt-1.5 text-sm leading-relaxed text-[#334155]">
-                      {blog.summary}
-                    </p>
-
-                    <ul className="mt-3 space-y-1.5 border-t border-[#eef2f6] pt-3 text-xs leading-relaxed text-[#475569]">
-                      {blog.highlights.map((h, i) => (
-                        <li key={i} className="flex items-start gap-2">
-                          <Check
-                            className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${blog.accentText}`}
-                            aria-hidden="true"
-                          />
-                          <span>{h}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#eef2f6] pt-3.5">
-                    <div className="flex flex-wrap gap-1.5">
-                      {blog.tags.map((tag) => (
+              {filteredBlogs.map((blog) => {
+                const hasChecklist = Boolean(blog.checklist && blog.checklist.length > 0);
+                const checklistOpen = expandedBlogIds.has(blog.id);
+                return (
+                  <article
+                    key={blog.id}
+                    data-testid={`blog-card-${blog.id}`}
+                    className={`flex flex-col justify-between rounded-2xl border ${blog.accentBorder} bg-white p-5 transition-shadow hover:shadow-sm`}
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span
-                          key={tag}
-                          className="rounded bg-[#f1f5f9] px-2 py-0.5 text-[10px] font-bold text-[#475569]"
+                          className={`rounded-md border px-2 py-0.5 text-[11px] font-extrabold ${blog.accentBg} ${blog.accentBorder} ${blog.accentText}`}
                         >
-                          {tag}
+                          {blog.badge}
                         </span>
-                      ))}
+                        <span className="font-mono text-[11px] font-semibold text-[#64748b]">
+                          {blog.displayUrl}
+                        </span>
+                      </div>
+
+                      <h2 className="mt-2.5 font-display text-lg font-extrabold text-[#06143d]">
+                        {blog.name}
+                      </h2>
+                      <p className="mt-1.5 text-sm leading-relaxed text-[#334155]">
+                        {blog.summary}
+                      </p>
+
+                      <ul className="mt-3 space-y-1.5 border-t border-[#eef2f6] pt-3 text-xs leading-relaxed text-[#475569]">
+                        {blog.highlights.map((h, i) => (
+                          <li key={i} className="flex items-start gap-2">
+                            <Check
+                              className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${blog.accentText}`}
+                              aria-hidden="true"
+                            />
+                            <span>{h}</span>
+                          </li>
+                        ))}
+                      </ul>
+
+                      {hasChecklist && checklistOpen && (
+                        <div className="mt-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3">
+                          <p className="text-[11px] font-extrabold tracking-wide text-[#06143d] uppercase">
+                            Checklist clave antes de comprar
+                          </p>
+                          <ul className="mt-1.5 space-y-1 text-xs leading-relaxed text-[#334155]">
+                            {blog.checklist!.map((step, i) => (
+                              <li key={i} className="flex items-start gap-1.5">
+                                <span className="font-extrabold text-[#0b7a4b]">{i + 1}.</span>
+                                <span>{step}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
                     </div>
-                    <a
-                      href={blog.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-extrabold text-white transition-colors ${blog.btnClass}`}
-                    >
-                      <span>Visitar blog</span>
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
-                  </div>
-                </article>
-              ))}
+
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#eef2f6] pt-3.5">
+                      <div className="flex flex-wrap gap-1.5">
+                        {blog.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded bg-[#f1f5f9] px-2 py-0.5 text-[10px] font-bold text-[#475569]"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                      {blog.url ? (
+                        <a
+                          href={blog.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-extrabold text-white transition-colors ${blog.btnClass}`}
+                        >
+                          <span>Visitar blog</span>
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        </a>
+                      ) : (
+                        hasChecklist && (
+                          <button
+                            type="button"
+                            onClick={() => toggleBlogChecklist(blog.id)}
+                            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-extrabold text-white transition-colors ${blog.btnClass}`}
+                          >
+                            <span>{checklistOpen ? 'Ocultar checklist' : 'Ver checklist'}</span>
+                            {checklistOpen ? (
+                              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                            ) : (
+                              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
 

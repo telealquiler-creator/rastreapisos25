@@ -222,6 +222,7 @@ import { SolvencyCertificateView } from './components/SolvencyCertificateView';
 import { GuidesLibraryView } from './components/GuidesLibraryView';
 import { PlaceHistoryView } from './components/PlaceHistoryView';
 import { FaqAndBlogsView } from './components/FaqAndBlogsView';
+import { AppFaqView } from './components/AppFaqView';
 import { LegalAiView } from './components/LegalAiView';
 import { CrmPanel } from './components/CrmPanel';
 import { VerifierPanel, type QuickVerifyRequest } from './components/VerifierPanel';
@@ -4717,6 +4718,17 @@ export default function App() {
             }}
             onOpenLegalAi={() => {
               setCurrentView('asesoria-ia');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        ) : currentView === 'faq-app' ? (
+          <AppFaqView
+            onBackToSearch={() => {
+              setCurrentView('buscar');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onNavigate={(view) => {
+              setCurrentView(view);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />

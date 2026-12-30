@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  BLOG_BLOCKS,
   FAQ_BLOCKS,
   FAQ_ITEMS,
   REAL_ESTATE_BLOGS,
@@ -20,10 +21,42 @@ test('contains all 44 FAQs across the 3 blocks with sequential numbering', () =>
   assert.equal(filterFaqItems('compra', '').length, 13);
 });
 
-test('contains all 5 real estate blogs with valid https URLs', () => {
-  assert.equal(REAL_ESTATE_BLOGS.length, 5);
+test('contains 17 real estate blogs and guides across alquiler, portales, and compradores blocks', () => {
+  assert.equal(BLOG_BLOCKS.length, 3);
+  assert.equal(REAL_ESTATE_BLOGS.length, 17);
+  assert.equal(filterRealEstateBlogs('', 'alquiler').length, 5);
+  assert.equal(filterRealEstateBlogs('', 'portales').length, 4);
+  assert.equal(filterRealEstateBlogs('', 'compradores').length, 8);
+
   for (const blog of REAL_ESTATE_BLOGS) {
-    assert.ok(blog.url.startsWith('https://'), `Invalid URL for ${blog.name}`);
+    if (blog.url) {
+      assert.ok(blog.url.startsWith('https://'), `Invalid URL for ${blog.name}`);
+    } else {
+      assert.ok(
+        blog.checklist && blog.checklist.length >= 3,
+        `Buyer guide ${blog.name} should include an actionable checklist`
+      );
+    }
+  }
+
+  for (const expectedId of [
+    'fotocasa-life',
+    'pisos-al-dia',
+    'yaencontre-noticias',
+    'habitaclia-blog',
+    'compradores-viviendas',
+    'compradores-garajes',
+    'compradores-terrenos',
+    'compradores-edificios',
+    'compradores-hoteles',
+    'compradores-casas',
+    'compradores-casas-campo',
+    'compradores-chalets',
+  ]) {
+    assert.ok(
+      REAL_ESTATE_BLOGS.some((b) => b.id === expectedId),
+      `Missing expected blog/guide ${expectedId}`
+    );
   }
 });
 

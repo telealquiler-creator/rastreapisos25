@@ -119,9 +119,7 @@ export function ListingMiniMapModal({
 
   const isSale = isSaleListing(listing);
   const displayAddress = listing.street
-    ? showStreetNumber && listing.streetNumber
-      ? `${listing.street}, ${listing.streetNumber}`
-      : listing.street
+    ? listing.street
     : listing.neighborhood || listing.city;
   const hasHiddenStreetNumber = Boolean(listing.streetNumber && !showStreetNumber);
 

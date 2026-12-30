@@ -295,6 +295,7 @@ export function resolveContextualTourId(
     case 'me-rechaza':
     case 'alquilados':
     case 'contactar':
+    case 'faq-app':
       return 'cuenta';
     case 'buscar':
     default:

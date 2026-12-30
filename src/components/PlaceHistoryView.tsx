@@ -7,6 +7,7 @@ import {
   Compass,
   ExternalLink,
   Landmark,
+  Loader2,
   Map as MapIcon,
   MapPin,
   Navigation,
@@ -25,14 +26,110 @@ import {
 } from '../lib/placeHistory';
 import {
   VALENCIA_ACTIVITIES,
+  ZONE_POI_CATEGORY_MAP,
+  ZonePoiCategoryId,
+  ZonePoiItem,
   buildGoogleMapsStreetUrl,
   buildStreetZoneInsight,
+  fetchNearbyPois,
 } from '../lib/zoneExplorer';
 import { ZoneNearbyMap } from './ZoneNearbyMap';
 import zoneValenciaHero from '../assets/images/zone_valencia_hero_1798589882110.jpg';
 import zoneSenyeraFlag from '../assets/images/zone_senyera_flag_1798589881528.jpg';
 import zoneLocalityTown from '../assets/images/zone_locality_town_1798589882389.jpg';
 import zoneDistrictBarrio from '../assets/images/zone_district_barrio_1798589882731.jpg';
+import barrioRussafa from '../assets/images/barrio_russafa_1798590109417.jpg';
+import barrioBenimaclet from '../assets/images/barrio_benimaclet_1798590109974.jpg';
+import barrioCabanyal from '../assets/images/barrio_cabanyal_1798590110630.jpg';
+import barrioCarmen from '../assets/images/barrio_carmen_1798590110141.jpg';
+import barrioEixample from '../assets/images/barrio_eixample_1798590110033.jpg';
+import barrioCampanar from '../assets/images/barrio_campanar_1798590147270.jpg';
+import barrioBenicalap from '../assets/images/barrio_benicalap_1798590147485.jpg';
+import barrioPatraix from '../assets/images/barrio_patraix_1798590147697.jpg';
+import barrioExtramurs from '../assets/images/barrio_extramurs_1798590148211.jpg';
+import barrioCamins from '../assets/images/barrio_camins_1798590147486.jpg';
+import barrioAlgiros from '../assets/images/barrio_algiros_1798590578969.jpg';
+import barrioQuatreCarreres from '../assets/images/barrio_quatre_carreres_1798590578761.jpg';
+import barrioJesus from '../assets/images/barrio_jesus_1798590580195.jpg';
+import barrioSaidia from '../assets/images/barrio_saidia_1798590580862.jpg';
+import barrioOrriols from '../assets/images/barrio_orriols_1798590580749.jpg';
+import barrioMestalla from '../assets/images/barrio_mestalla_1798590581410.jpg';
+
+const BARRIO_IMAGE_MAP: Record<string, { src: string; caption: string }> = {
+  'barrio:russafa': {
+    src: barrioRussafa,
+    caption: 'Russafa · Vida creativa y terrazas',
+  },
+  'barrio:benimaclet': {
+    src: barrioBenimaclet,
+    caption: 'Benimaclet · Plaza y espíritu universitario',
+  },
+  'barrio:cabanyal': {
+    src: barrioCabanyal,
+    caption: 'El Cabanyal · Barrio marinero junto al mar',
+  },
+  'barrio:carmen': {
+    src: barrioCarmen,
+    caption: 'El Carmen · Casco histórico medieval',
+  },
+  'barrio:eixample': {
+    src: barrioEixample,
+    caption: 'Pla del Remei · Ensanche señorial',
+  },
+  'barrio:campanar': {
+    src: barrioCampanar,
+    caption: 'Campanar · Parque de Cabecera y zonas verdes',
+  },
+  'barrio:benicalap': {
+    src: barrioBenicalap,
+    caption: 'Benicalap · Parc de Benicalap y avenidas',
+  },
+  'barrio:patraix': {
+    src: barrioPatraix,
+    caption: 'Patraix · Plaza tradicional y naranjos',
+  },
+  'barrio:extramurs': {
+    src: barrioExtramurs,
+    caption: 'Extramurs · Botànic y fincas históricas',
+  },
+  'barrio:algirós': {
+    src: barrioAlgiros,
+    caption: 'Algirós · Jardín de Ayora y ambiente universitario',
+  },
+  'barrio:camins': {
+    src: barrioCamins,
+    caption: 'Camins al Grau · Avenida de Francia',
+  },
+  'barrio:quatre_carreres': {
+    src: barrioQuatreCarreres,
+    caption: 'Quatre Carreres · Parque de Malilla y bulevares',
+  },
+  'barrio:jesus': {
+    src: barrioJesus,
+    caption: 'Jesús · Plaza tradicional y vida de barrio',
+  },
+  'barrio:saidía': {
+    src: barrioSaidia,
+    caption: 'La Saïdia · Parque de Marxalenes y alquería',
+  },
+  'barrio:orriols_torrefiel': {
+    src: barrioOrriols,
+    caption: 'Torrefiel / Els Orriols · San Miguel de los Reyes',
+  },
+  'barrio:mestalla': {
+    src: barrioMestalla,
+    caption: 'Mestalla · Jardines de Viveros y Pla del Real',
+  },
+};
+
+const QUICK_SUMMARY_CATEGORIES: ReadonlyArray<ZonePoiCategoryId> = [
+  'bus',
+  'tram',
+  'metro',
+  'park',
+  'health',
+  'mall',
+];
 
 function getPlaceCardVisual(entry: PlaceHistoryEntry): {
   src: string;
@@ -51,6 +148,14 @@ function getPlaceCardVisual(entry: PlaceHistoryEntry): {
       src: zoneLocalityTown,
       alt: `Vista ilustrativa de localidad en ${entry.parentLabel || entry.name}`,
       caption: 'Ambiente local ilustrativo',
+    };
+  }
+  const barrioVisual = BARRIO_IMAGE_MAP[entry.id];
+  if (barrioVisual) {
+    return {
+      src: barrioVisual.src,
+      alt: `Vista característica de ${entry.name}`,
+      caption: barrioVisual.caption,
     };
   }
   return {
@@ -116,7 +221,7 @@ function PlaceHistoryCard({ entry }: { entry: PlaceHistoryEntry }) {
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#eef2f6] pb-3.5">
         <div className="flex items-start gap-3">
-          <div className="relative hidden h-14 w-20 shrink-0 overflow-hidden rounded-xl border border-[#dce3ec] bg-[#f8fafc] sm:block">
+          <div className="relative hidden h-16 w-24 shrink-0 overflow-hidden rounded-xl border border-[#dce3ec] bg-[#f8fafc] sm:block">
             <img
               src={visual.src}
               alt={visual.alt}
@@ -530,12 +635,50 @@ export function PlaceHistoryModal({
   onExploreAll,
 }: PlaceHistoryModalProps) {
   const [activeTab, setActiveTab] = useState<PlaceHistoryModalTab>('history');
+  const [quickSummary, setQuickSummary] = useState<{
+    loading: boolean;
+    error: boolean;
+    buckets: Record<ZonePoiCategoryId, ZonePoiItem[]> | null;
+  }>({ loading: false, error: false, buckets: null });
 
   useEffect(() => {
     if (history) {
       setActiveTab('history');
     }
   }, [history]);
+
+  useEffect(() => {
+    if (!history || !zoneContext) {
+      setQuickSummary({ loading: false, error: false, buckets: null });
+      return;
+    }
+
+    let active = true;
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 11000);
+    setQuickSummary({ loading: true, error: false, buckets: null });
+
+    fetchNearbyPois(zoneContext.lat, zoneContext.lng, 1000, {
+      signal: controller.signal,
+    })
+      .then((buckets) => {
+        if (!active) return;
+        setQuickSummary({ loading: false, error: false, buckets });
+      })
+      .catch(() => {
+        if (!active) return;
+        setQuickSummary({ loading: false, error: true, buckets: null });
+      })
+      .finally(() => {
+        window.clearTimeout(timeoutId);
+      });
+
+    return () => {
+      active = false;
+      window.clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, [history, zoneContext]);
 
   useEffect(() => {
     if (!history) return;
@@ -738,6 +881,69 @@ export function PlaceHistoryModal({
                   <p className="mt-3 text-xs leading-relaxed text-[#334155] sm:text-[13px]">
                     {streetInsight.characterSummary}
                   </p>
+
+                  {zoneContext && (
+                    <div
+                      data-testid="street-quick-summary"
+                      className="mt-3 rounded-xl border border-[#dce3ec] bg-[#f8fafc] p-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-[11px] font-extrabold tracking-wide text-[#06143d] uppercase">
+                          Resumen rápido cerca de esta calle (1 km)
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('map')}
+                          className="text-[11px] font-extrabold text-[#0073b7] hover:underline"
+                        >
+                          Pulsa para ver en el mapa →
+                        </button>
+                      </div>
+
+                      {quickSummary.loading ? (
+                        <div className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569]">
+                          <Loader2
+                            className="h-3.5 w-3.5 animate-spin text-[#0073b7]"
+                            aria-hidden="true"
+                          />
+                          <span>Calculando paradas de transporte, parques y salud cercanos...</span>
+                        </div>
+                      ) : quickSummary.buckets ? (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {QUICK_SUMMARY_CATEGORIES.map((catId) => {
+                            const cat = ZONE_POI_CATEGORY_MAP[catId];
+                            const count = quickSummary.buckets![catId].length;
+                            return (
+                              <button
+                                key={catId}
+                                type="button"
+                                onClick={() => setActiveTab('map')}
+                                className={`inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-bold transition-colors hover:brightness-95 ${
+                                  count > 0
+                                    ? `${cat.bgClass} ${cat.textClass} ${cat.borderClass}`
+                                    : 'border-[#e2e8f0] bg-white text-[#64748b]'
+                                }`}
+                              >
+                                <span
+                                  className="h-2 w-2 shrink-0 rounded-full"
+                                  style={{
+                                    backgroundColor: count > 0 ? cat.color : '#cbd5e1',
+                                  }}
+                                  aria-hidden="true"
+                                />
+                                <span>{cat.shortLabel}</span>
+                                <span className="font-extrabold tabular-nums">({count})</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <p className="mt-1.5 text-xs text-[#64748b]">
+                          Abre la pestaña «Mapa y cerca» para consultar paradas, parques y enlaces directos de Google Maps.
+                        </p>
+                      )}
+                    </div>
+                  )}
 
                   <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
                     <div className="rounded-xl bg-[#f8fafc] p-3.5">
