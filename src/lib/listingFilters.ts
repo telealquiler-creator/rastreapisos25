@@ -433,6 +433,42 @@ export function matchesPropertyTypeFilter(
   return selectedPropertyTypes.includes(subType);
 }
 
+export function togglePropertyTypeSelection(
+  selectedPropertyTypes: ReadonlyArray<string>,
+  item: string
+): string[] {
+  const isSelected = selectedPropertyTypes.includes(item);
+
+  if (item === 'Viviendas') {
+    const nonResidential = selectedPropertyTypes.filter(
+      (type) => type !== 'Viviendas' && !isResidentialPropertySubType(type)
+    );
+    if (isSelected) {
+      return nonResidential;
+    }
+    return ['Viviendas', ...RESIDENTIAL_PROPERTY_FILTER_OPTIONS, ...nonResidential];
+  }
+
+  if (isResidentialPropertySubType(item)) {
+    const withoutItemAndGroup = selectedPropertyTypes.filter(
+      (type) => type !== item && type !== 'Viviendas'
+    );
+    if (isSelected) {
+      return withoutItemAndGroup;
+    }
+    const next = [...withoutItemAndGroup, item];
+    const allResidentialSelected = RESIDENTIAL_PROPERTY_FILTER_OPTIONS.every((res) =>
+      next.includes(res)
+    );
+    return allResidentialSelected ? ['Viviendas', ...next] : next;
+  }
+
+  if (isSelected) {
+    return selectedPropertyTypes.filter((type) => type !== item);
+  }
+  return [...selectedPropertyTypes, item];
+}
+
 export const OPERATION_TYPE_FILTER_OPTIONS: ReadonlyArray<string> = [
   'Alquiler',
   'Venta',

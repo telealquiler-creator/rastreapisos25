@@ -20,6 +20,7 @@ import {
   normalizeHideStatusFilters,
   normalizeSafeListingUrl,
   shouldShowListingByStatus,
+  togglePropertyTypeSelection,
 } from './listingFilters';
 
 const DEFAULT_STATUS_FILTERS = {
@@ -336,5 +337,42 @@ test('supports Viviendas umbrella option and detects residential vs non-resident
     }),
     'Casa de campo'
   );
+});
+
+test('togglePropertyTypeSelection auto-selects and deselects all 9 residential sub-types with Viviendas', () => {
+  // Checking Viviendas selects Viviendas + all 9 residential subtypes while preserving non-residential
+  const withViviendas = togglePropertyTypeSelection(['Garaje / Parking'], 'Viviendas');
+  assert.ok(withViviendas.includes('Viviendas'));
+  assert.ok(withViviendas.includes('Garaje / Parking'));
+  for (const res of RESIDENTIAL_PROPERTY_FILTER_OPTIONS) {
+    assert.ok(withViviendas.includes(res), `Expected ${res} to be auto-selected`);
+  }
+  assert.equal(withViviendas.length, 1 + RESIDENTIAL_PROPERTY_FILTER_OPTIONS.length + 1);
+
+  // Unchecking one residential subtype removes both that subtype and Viviendas
+  const withoutCasaCampo = togglePropertyTypeSelection(withViviendas, 'Casa de campo');
+  assert.equal(withoutCasaCampo.includes('Viviendas'), false);
+  assert.equal(withoutCasaCampo.includes('Casa de campo'), false);
+  assert.ok(withoutCasaCampo.includes('Piso'));
+  assert.ok(withoutCasaCampo.includes('Garaje / Parking'));
+
+  // Re-checking the 9th residential subtype automatically re-checks Viviendas
+  const rechecked = togglePropertyTypeSelection(withoutCasaCampo, 'Casa de campo');
+  assert.ok(rechecked.includes('Viviendas'));
+  assert.ok(rechecked.includes('Casa de campo'));
+  assert.ok(rechecked.includes('Garaje / Parking'));
+
+  // Unchecking Viviendas clears Viviendas and all 9 residential subtypes while keeping non-residential
+  const clearedViviendas = togglePropertyTypeSelection(rechecked, 'Viviendas');
+  assert.deepEqual(clearedViviendas, ['Garaje / Parking']);
+
+  // Toggling non-residential does not disturb Viviendas
+  const addedLocal = togglePropertyTypeSelection(
+    togglePropertyTypeSelection([], 'Viviendas'),
+    'Local comercial'
+  );
+  assert.ok(addedLocal.includes('Viviendas'));
+  assert.ok(addedLocal.includes('Local comercial'));
+  assert.equal(addedLocal.length, 1 + RESIDENTIAL_PROPERTY_FILTER_OPTIONS.length + 1);
 });
 

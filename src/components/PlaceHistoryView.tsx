@@ -2,9 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Building2,
+  CalendarHeart,
+  CheckCircle2,
   Compass,
+  ExternalLink,
   Landmark,
+  Map as MapIcon,
   MapPin,
+  Navigation,
   Search,
   Sparkles,
   Train,
@@ -18,6 +23,56 @@ import {
   UnifiedPlaceHistory,
   searchPlaceHistory,
 } from '../lib/placeHistory';
+import {
+  VALENCIA_ACTIVITIES,
+  buildGoogleMapsStreetUrl,
+  buildStreetZoneInsight,
+} from '../lib/zoneExplorer';
+import { ZoneNearbyMap } from './ZoneNearbyMap';
+import zoneValenciaHero from '../assets/images/zone_valencia_hero_1798589882110.jpg';
+import zoneSenyeraFlag from '../assets/images/zone_senyera_flag_1798589881528.jpg';
+import zoneLocalityTown from '../assets/images/zone_locality_town_1798589882389.jpg';
+import zoneDistrictBarrio from '../assets/images/zone_district_barrio_1798589882731.jpg';
+
+function getPlaceCardVisual(entry: PlaceHistoryEntry): {
+  src: string;
+  alt: string;
+  caption: string;
+} {
+  if (entry.level === 'provincia') {
+    return {
+      src: zoneSenyeraFlag,
+      alt: `Bandera representativa de ${entry.name}`,
+      caption: entry.id === 'prov:valencia' ? 'Senyera · Comunitat Valenciana' : 'Imagen territorial',
+    };
+  }
+  if (entry.level === 'localidad') {
+    return {
+      src: zoneLocalityTown,
+      alt: `Vista ilustrativa de localidad en ${entry.parentLabel || entry.name}`,
+      caption: 'Ambiente local ilustrativo',
+    };
+  }
+  return {
+    src: zoneDistrictBarrio,
+    alt: `Vista ilustrativa de barrio en ${entry.parentLabel || entry.name}`,
+    caption: 'Vida de barrio ilustrativa',
+  };
+}
+
+function isValencianEntry(entry: PlaceHistoryEntry): boolean {
+  const text = `${entry.id} ${entry.name} ${entry.parentLabel || ''}`.toLowerCase();
+  return (
+    text.includes('valenc') ||
+    text.includes('alicant') ||
+    text.includes('castell') ||
+    text.includes('safor') ||
+    text.includes('horta') ||
+    text.includes('ribera') ||
+    text.includes('costera') ||
+    text.includes('camp de morvedre')
+  );
+}
 
 const LEVEL_META: Record<
   PlaceLevel,
@@ -51,15 +106,35 @@ const VIBE_BADGE: Record<PlaceHistoryEntry['quietVsLively'], string> = {
 function PlaceHistoryCard({ entry }: { entry: PlaceHistoryEntry }) {
   const meta = LEVEL_META[entry.level];
   const Icon = meta.icon;
+  const visual = getPlaceCardVisual(entry);
+  const showSenyeraBadge = isValencianEntry(entry);
 
   return (
     <article
       data-testid={`place-history-card-${entry.id}`}
-      className="rounded-2xl border border-[#dce3ec] bg-white p-5"
+      className="overflow-hidden rounded-2xl border border-[#dce3ec] bg-white p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#eef2f6] pb-3.5">
         <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f1f5f9] text-[#06143d]">
+          <div className="relative hidden h-14 w-20 shrink-0 overflow-hidden rounded-xl border border-[#dce3ec] bg-[#f8fafc] sm:block">
+            <img
+              src={visual.src}
+              alt={visual.alt}
+              className={`h-full w-full object-cover ${
+                entry.level === 'provincia' ? 'scale-[1.42]' : ''
+              }`}
+            />
+            {showSenyeraBadge && entry.level !== 'provincia' && (
+              <span className="absolute right-1 bottom-1 h-3.5 w-5 overflow-hidden rounded-[2px] border border-white shadow-sm">
+                <img
+                  src={zoneSenyeraFlag}
+                  alt="Bandera Comunitat Valenciana"
+                  className="h-full w-full scale-[1.45] object-cover"
+                />
+              </span>
+            )}
+          </div>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f1f5f9] text-[#06143d] sm:hidden">
             <Icon className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
@@ -72,6 +147,9 @@ function PlaceHistoryCard({ entry }: { entry: PlaceHistoryEntry }) {
                   {entry.parentLabel}
                 </span>
               )}
+              <span className="hidden text-[10px] font-medium text-[#94a3b8] sm:inline">
+                · {visual.caption}
+              </span>
             </div>
             <h2 className="mt-1 font-display text-lg font-extrabold text-[#06143d]">
               {entry.name}
@@ -320,21 +398,145 @@ export function PlaceHistoryView({ onBackToSearch }: PlaceHistoryViewProps) {
           ))}
         </div>
       )}
+
+      <ValenciaActivitiesSection />
     </div>
   );
 }
 
+function ValenciaActivitiesSection({
+  headline = '¿Qué se puede hacer en Valencia?',
+  subtitle = 'Fallas, fiestas de barrio, conciertos internacionales, 9 km de Jardín del Turia, playas y gastronomía mediterránea para disfrutar todo el año.',
+  isSale = false,
+  placeLabel,
+}: {
+  headline?: string;
+  subtitle?: string;
+  isSale?: boolean;
+  placeLabel?: string;
+}) {
+  return (
+    <section
+      data-testid="valencia-activities-section"
+      className="overflow-hidden rounded-2xl border border-[#dce3ec] bg-white"
+    >
+      {/* Hero banner with golden-hour Valencia skyline + Senyera flag */}
+      <div className="relative h-44 w-full overflow-hidden sm:h-52">
+        <img
+          src={zoneValenciaHero}
+          alt="Panorámica de Valencia al atardecer con la Ciudad de las Artes y las Ciencias"
+          className="h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#06143d]/85 via-[#06143d]/35 to-transparent" />
+        <div className="absolute top-3 right-3 flex items-center gap-1.5 rounded-lg border border-white/25 bg-[#06143d]/60 px-2 py-1 backdrop-blur-sm">
+          <span className="h-4 w-6 overflow-hidden rounded-[2px] border border-white/60">
+            <img
+              src={zoneSenyeraFlag}
+              alt="Bandera de la Comunitat Valenciana"
+              className="h-full w-full scale-[1.45] object-cover"
+            />
+          </span>
+          <span className="text-[10px] font-extrabold tracking-wide text-white uppercase">
+            Comunitat Valenciana
+          </span>
+        </div>
+        <div className="absolute right-4 bottom-4 left-4 text-white sm:right-6 sm:bottom-5 sm:left-6">
+          <p className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-[#ffd2cc] uppercase">
+            <CalendarHeart className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>
+              Vida en Valencia · {isSale ? 'Ideal para comprar y disfrutar' : 'Ideal para vivir de alquiler'}
+            </span>
+          </p>
+          <h2 className="mt-0.5 font-display text-xl font-extrabold sm:text-2xl">
+            {headline}
+          </h2>
+          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-white/90 sm:text-[13px]">
+            {subtitle}
+          </p>
+        </div>
+      </div>
+
+      <div className="p-5 sm:p-6">
+
+      <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+        {VALENCIA_ACTIVITIES.map((act) => (
+          <article
+            key={act.id}
+            className="flex h-full flex-col rounded-xl border border-[#e2e8f0] bg-[#fcfdff] p-4"
+          >
+            <span
+              className={`inline-flex w-fit rounded-md px-2 py-0.5 text-[10px] font-extrabold ${act.accentBg} ${act.accentText}`}
+            >
+              {act.seasonTag}
+            </span>
+            <h3 className="mt-2 font-display text-base font-extrabold text-[#06143d]">
+              {act.title}
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-[#475569]">
+              {act.subtitle}
+            </p>
+            <ul className="mt-3 space-y-1.5 text-xs text-[#334155]">
+              {act.highlights.map((item) => (
+                <li key={item} className="flex items-start gap-1.5">
+                  <CheckCircle2
+                    className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${act.accentText}`}
+                    aria-hidden="true"
+                  />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </article>
+        ))}
+      </div>
+
+      {placeLabel && (
+        <div className="mt-4 rounded-xl border border-[#bfdbfe] bg-[#eff6ff] px-4 py-3 text-xs leading-relaxed text-[#1e3a8a] sm:text-[13px]">
+          <strong className="font-extrabold">Por qué engancha {placeLabel}:</strong>{' '}
+          {isSale
+            ? 'Combinar calidad de vida mediterránea, más de 300 días de sol y una agenda cultural todo el año convierte esta zona en una apuesta sólida tanto para vivir como para invertir.'
+            : 'Tienes ocio, parques, transporte, mar y tradición a un paso desde el primer día: una ciudad cómoda, luminosa y perfecta para sentirte en casa desde la primera semana.'}
+        </div>
+      )}
+      </div>
+    </section>
+  );
+}
+
+export interface PlaceHistoryZoneContext {
+  street?: string;
+  streetNumber?: string;
+  neighborhood?: string;
+  city?: string;
+  province?: string;
+  lat: number;
+  lng: number;
+  isSale?: boolean;
+}
+
+type PlaceHistoryModalTab = 'history' | 'map' | 'activities';
+
 interface PlaceHistoryModalProps {
   history: UnifiedPlaceHistory | null;
+  zoneContext?: PlaceHistoryZoneContext;
   onClose: () => void;
   onExploreAll?: () => void;
 }
 
 export function PlaceHistoryModal({
   history,
+  zoneContext,
   onClose,
   onExploreAll,
 }: PlaceHistoryModalProps) {
+  const [activeTab, setActiveTab] = useState<PlaceHistoryModalTab>('history');
+
+  useEffect(() => {
+    if (history) {
+      setActiveTab('history');
+    }
+  }, [history]);
+
   useEffect(() => {
     if (!history) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -344,44 +546,268 @@ export function PlaceHistoryModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [history, onClose]);
 
+  const streetInsight = useMemo(() => {
+    if (!history) return null;
+    return buildStreetZoneInsight({
+      street: zoneContext?.street,
+      neighborhood: zoneContext?.neighborhood || history.districtEntry?.name,
+      city: zoneContext?.city || history.cityEntry.name,
+      province: zoneContext?.province || history.provinceEntry.name,
+      isSale: zoneContext?.isSale,
+    });
+  }, [history, zoneContext]);
+
   if (!history) return null;
+
+  const streetLabel = zoneContext?.street
+    ? zoneContext.streetNumber
+      ? `${zoneContext.street}, ${zoneContext.streetNumber}`
+      : zoneContext.street
+    : '';
+  const placeSummaryLabel = history.districtEntry
+    ? `${history.districtEntry.name}, ${history.cityEntry.name}`
+    : history.cityEntry.name;
+
+  const streetGoogleMapsUrl = zoneContext
+    ? buildGoogleMapsStreetUrl({
+        street: zoneContext.street,
+        streetNumber: zoneContext.streetNumber,
+        neighborhood: zoneContext.neighborhood,
+        city: zoneContext.city,
+        province: zoneContext.province,
+        lat: zoneContext.lat,
+        lng: zoneContext.lng,
+      })
+    : null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#06143d]/60 p-3 sm:p-5"
+      className="fixed inset-0 z-[1200] flex items-center justify-center bg-[#06143d]/60 p-2.5 sm:p-5"
       role="dialog"
       aria-modal="true"
       data-testid="place-history-modal"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-[#f1f5f9] shadow-2xl"
+        className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-[#f1f5f9] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="flex items-start justify-between gap-4 bg-[#06143d] px-5 py-4 text-white sm:px-6">
-          <div>
-            <p className="text-[11px] font-bold tracking-wide text-[#93c5fd] uppercase">
-              Ficha unificada · Provincia, Localidad y Distrito/Barrio
-            </p>
-            <h2 className="mt-0.5 font-display text-lg font-extrabold sm:text-xl">
-              Historia de {history.districtEntry ? `${history.districtEntry.name}, ` : ''}
-              {history.cityEntry.name}
-            </h2>
+        <header className="bg-[#06143d] px-4 py-3.5 text-white sm:px-6 sm:py-4">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-3">
+              {isValencianEntry(history.provinceEntry) && (
+                <span className="hidden h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-white/25 shadow-sm sm:block">
+                  <img
+                    src={zoneSenyeraFlag}
+                    alt="Bandera de la Comunitat Valenciana"
+                    className="h-full w-full scale-[1.45] object-cover"
+                  />
+                </span>
+              )}
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold tracking-wide text-[#93c5fd] uppercase">
+                  ¿Cómo es la zona? · Calle, Barrio, Localidad y Provincia
+                </p>
+                <h2 className="mt-0.5 truncate font-display text-lg font-extrabold sm:text-xl">
+                  {placeSummaryLabel}
+                </h2>
+                {streetLabel && (
+                  <p className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-white/80">
+                    <MapPin className="h-3.5 w-3.5 shrink-0 text-[#ff8f80]" aria-hidden="true" />
+                    <span className="truncate">{streetLabel}</span>
+                  </p>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-label="Cerrar ficha de zona"
+              onClick={onClose}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
-          <button
-            type="button"
-            aria-label="Cerrar historia"
-            onClick={onClose}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20"
+
+          {/* Symmetrical 3-tab selector */}
+          <div
+            role="tablist"
+            aria-label="Secciones de la zona"
+            className="mt-3.5 grid grid-cols-3 gap-1.5 rounded-xl bg-white/10 p-1"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'history'}
+              data-testid="zone-tab-history"
+              onClick={() => setActiveTab('history')}
+              className={`flex h-9 items-center justify-center gap-1.5 rounded-lg px-2 text-[11px] font-extrabold transition-colors sm:text-xs ${
+                activeTab === 'history'
+                  ? 'bg-white text-[#06143d] shadow-sm'
+                  : 'text-white/85 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              <Landmark className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">Calle e historia</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'map'}
+              data-testid="zone-tab-map"
+              onClick={() => setActiveTab('map')}
+              className={`flex h-9 items-center justify-center gap-1.5 rounded-lg px-2 text-[11px] font-extrabold transition-colors sm:text-xs ${
+                activeTab === 'map'
+                  ? 'bg-white text-[#06143d] shadow-sm'
+                  : 'text-white/85 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              <MapIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">Mapa y cerca</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'activities'}
+              data-testid="zone-tab-activities"
+              onClick={() => setActiveTab('activities')}
+              className={`flex h-9 items-center justify-center gap-1.5 rounded-lg px-2 text-[11px] font-extrabold transition-colors sm:text-xs ${
+                activeTab === 'activities'
+                  ? 'bg-white text-[#06143d] shadow-sm'
+                  : 'text-white/85 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              <CalendarHeart className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">Qué hacer en Valencia</span>
+            </button>
+          </div>
         </header>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
-          {history.districtEntry && <PlaceHistoryCard entry={history.districtEntry} />}
-          <PlaceHistoryCard entry={history.cityEntry} />
-          <PlaceHistoryCard entry={history.provinceEntry} />
+          {activeTab === 'history' && (
+            <>
+              {/* Street-specific card */}
+              {streetInsight && (
+                <section
+                  data-testid="street-zone-insight"
+                  className="rounded-2xl border border-[#bfdbfe] bg-white p-5"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#eef2f6] pb-3">
+                    <div className="flex items-start gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#fff5f3] text-[#c8321e]">
+                        <MapPin className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <div>
+                        <span className="rounded-md bg-[#eff6ff] px-2 py-0.5 text-[10px] font-extrabold text-[#1e40af]">
+                          Acerca de esta calle · {streetInsight.roadKindLabel}
+                        </span>
+                        <h3 className="mt-1 font-display text-lg font-extrabold text-[#06143d]">
+                          {streetLabel || streetInsight.displayTitle}
+                        </h3>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {zoneContext && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('map')}
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#06143d] px-3 text-[11.5px] font-extrabold text-white hover:bg-[#102766]"
+                        >
+                          <MapIcon className="h-3.5 w-3.5 text-[#93c5fd]" aria-hidden="true" />
+                          <span>Ver qué hay cerca</span>
+                        </button>
+                      )}
+                      {streetGoogleMapsUrl && (
+                        <a
+                          href={streetGoogleMapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#cfd6df] bg-white px-3 text-[11.5px] font-bold text-[#0f2342] hover:border-[#0073b7] hover:text-[#0073b7]"
+                        >
+                          <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Google Maps</span>
+                          <ExternalLink className="h-3 w-3 opacity-60" aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  <p className="mt-3 text-xs leading-relaxed text-[#334155] sm:text-[13px]">
+                    {streetInsight.characterSummary}
+                  </p>
+
+                  <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+                    <div className="rounded-xl bg-[#f8fafc] p-3.5">
+                      <p className="text-[11px] font-extrabold tracking-wide text-[#06143d] uppercase">
+                        Qué revisar en esta calle
+                      </p>
+                      <ul className="mt-2 space-y-1 text-xs text-[#334155]">
+                        {streetInsight.streetChecklist.map((tip) => (
+                          <li key={tip} className="flex items-start gap-1.5">
+                            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0073b7]" />
+                            <span>{tip}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="rounded-xl bg-[#f8fafc] p-3.5">
+                      <p className="text-[11px] font-extrabold tracking-wide text-[#06143d] uppercase">
+                        Salidas y conexiones clave
+                      </p>
+                      <p className="mt-2 text-xs leading-relaxed text-[#334155]">
+                        {streetInsight.exitConnectionsTip}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#bbf7d0] bg-[#f0fdf4] px-3.5 py-2.5 text-xs text-[#166534]">
+                    <span>{streetInsight.ctaCopy}</span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('activities')}
+                      className="shrink-0 font-extrabold text-[#166534] underline hover:text-[#14532d]"
+                    >
+                      Ver qué hacer en Valencia →
+                    </button>
+                  </div>
+                </section>
+              )}
+
+              {history.districtEntry && <PlaceHistoryCard entry={history.districtEntry} />}
+              <PlaceHistoryCard entry={history.cityEntry} />
+              <PlaceHistoryCard entry={history.provinceEntry} />
+            </>
+          )}
+
+          {activeTab === 'map' && zoneContext && (
+            <ZoneNearbyMap
+              lat={zoneContext.lat}
+              lng={zoneContext.lng}
+              street={zoneContext.street}
+              streetNumber={zoneContext.streetNumber}
+              neighborhood={zoneContext.neighborhood}
+              city={zoneContext.city}
+              province={zoneContext.province}
+            />
+          )}
+
+          {activeTab === 'map' && !zoneContext && (
+            <div className="rounded-2xl border border-[#dce3ec] bg-white p-8 text-center text-sm text-[#5c6f84]">
+              Abre esta ficha desde un anuncio concreto para ver en el mapa sus paradas de bus,
+              tranvía, metro, ambulatorios, parques, comercios y salidas cercanas.
+            </div>
+          )}
+
+          {activeTab === 'activities' && (
+            <ValenciaActivitiesSection
+              isSale={zoneContext?.isSale}
+              placeLabel={placeSummaryLabel}
+            />
+          )}
         </div>
 
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#cbd5e1] bg-white px-5 py-3">
@@ -397,7 +823,9 @@ export function PlaceHistoryModal({
               Abrir buscador completo «Historia de…»
             </button>
           ) : (
-            <span />
+            <span className="text-[11px] font-medium text-[#64748b]">
+              Datos de mapa en directo: OpenStreetMap + enlaces directos a Google Maps
+            </span>
           )}
           <button
             type="button"

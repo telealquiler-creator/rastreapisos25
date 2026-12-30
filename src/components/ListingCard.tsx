@@ -75,6 +75,7 @@ import {
 } from '../lib/rentalGuides';
 import { RentalGuideModal } from './RentalGuideModal';
 import { resolveListingPlaceHistory } from '../lib/placeHistory';
+import { resolveListingCoords } from '../lib/listingMap';
 import { PlaceHistoryModal } from './PlaceHistoryView';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
@@ -814,19 +815,6 @@ export function ListingCard({
                     <span>Ver mapa</span>
                   </button>
                 )}
-                <button
-                  type="button"
-                  data-testid="listing-history-btn"
-                  onClick={() => setShowPlaceHistoryModal(true)}
-                  className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-[11px] font-extrabold whitespace-nowrap transition-colors ${
-                    isManagedDark
-                      ? 'border-white/35 bg-white/10 text-white hover:bg-white/20'
-                      : 'border-[#bfdbfe] bg-[#eff6ff] text-[#1e40af] hover:bg-[#dbeafe]'
-                  }`}
-                >
-                  <Landmark className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  <span>Historia de esta zona</span>
-                </button>
               </div>
             )}
             <p data-tour="listing-published-date" className="tabular-nums">
@@ -867,47 +855,59 @@ export function ListingCard({
                 {rastreaRef}
               </strong>
             </p>
-            {(onOpenDescription || onScheduleVisit || onVerifyListing) && (
-              <div className="pt-2 flex w-full flex-wrap items-center justify-center gap-2 sm:justify-start">
-                {onOpenDescription && (
-                  <button
-                    type="button"
-                    data-tour="listing-description-btn"
-                    onClick={() => onOpenDescription(listing)}
-                    className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold whitespace-nowrap transition-colors ${
-                      isManagedDark
-                        ? 'border-white/35 bg-white/10 text-white hover:bg-white/20'
-                        : 'border-[#cfd6df] bg-white text-[#0f2342] hover:border-[#0073b7] hover:text-[#0073b7]'
-                    }`}
-                  >
-                    <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>Ver Descripción</span>
-                  </button>
-                )}
-                {onScheduleVisit && (
-                  <button
-                    type="button"
-                    data-tour="listing-schedule-btn"
-                    onClick={() => onScheduleVisit(listing)}
-                    className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold whitespace-nowrap transition-colors ${
-                      scheduledVisit && scheduledVisit.status !== 'cancelada'
-                        ? isManagedDark
-                          ? 'border-[#34d399]/60 bg-[#0b7a4b]/35 text-[#a7f3d0] hover:bg-[#0b7a4b]/50'
-                          : 'border-[#0b7a4b]/40 bg-[#ecfdf5] text-[#065f46] hover:bg-[#d1fae5]'
-                        : isManagedDark
-                        ? 'border-white/35 bg-white/10 text-white hover:bg-white/20'
-                        : 'border-[#cfd6df] bg-white text-[#0f2342] hover:border-[#0b7a4b] hover:text-[#0b7a4b]'
-                    }`}
-                  >
-                    <CalendarPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>
-                      {scheduledVisit && scheduledVisit.status !== 'cancelada'
-                        ? `Visita: ${formatVisitShortDateEs(scheduledVisit.date)} ${scheduledVisit.time}`
-                        : 'Agendar visita'}
-                    </span>
-                  </button>
-                )}
-                {onVerifyListing &&
+            <div className="pt-2 flex w-full flex-wrap items-center justify-center gap-2 sm:justify-start">
+              {onOpenDescription && (
+                <button
+                  type="button"
+                  data-tour="listing-description-btn"
+                  onClick={() => onOpenDescription(listing)}
+                  className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold whitespace-nowrap transition-colors ${
+                    isManagedDark
+                      ? 'border-white/35 bg-white/10 text-white hover:bg-white/20'
+                      : 'border-[#cfd6df] bg-white text-[#0f2342] hover:border-[#0073b7] hover:text-[#0073b7]'
+                  }`}
+                >
+                  <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Ver Descripción</span>
+                </button>
+              )}
+              {onScheduleVisit && (
+                <button
+                  type="button"
+                  data-tour="listing-schedule-btn"
+                  onClick={() => onScheduleVisit(listing)}
+                  className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold whitespace-nowrap transition-colors ${
+                    scheduledVisit && scheduledVisit.status !== 'cancelada'
+                      ? isManagedDark
+                        ? 'border-[#34d399]/60 bg-[#0b7a4b]/35 text-[#a7f3d0] hover:bg-[#0b7a4b]/50'
+                        : 'border-[#0b7a4b]/40 bg-[#ecfdf5] text-[#065f46] hover:bg-[#d1fae5]'
+                      : isManagedDark
+                      ? 'border-white/35 bg-white/10 text-white hover:bg-white/20'
+                      : 'border-[#cfd6df] bg-white text-[#0f2342] hover:border-[#0b7a4b] hover:text-[#0b7a4b]'
+                  }`}
+                >
+                  <CalendarPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    {scheduledVisit && scheduledVisit.status !== 'cancelada'
+                      ? `Visita: ${formatVisitShortDateEs(scheduledVisit.date)} ${scheduledVisit.time}`
+                      : 'Agendar visita'}
+                  </span>
+                </button>
+              )}
+              <button
+                type="button"
+                data-testid="listing-history-btn"
+                onClick={() => setShowPlaceHistoryModal(true)}
+                className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold whitespace-nowrap transition-colors ${
+                  isManagedDark
+                    ? 'border-[#93c5fd]/45 bg-[#1e3a8a]/35 text-[#dbeafe] hover:bg-[#1e3a8a]/55'
+                    : 'border-[#bfdbfe] bg-[#eff6ff] text-[#1e40af] hover:border-[#60a5fa] hover:bg-[#dbeafe]'
+                }`}
+              >
+                <Landmark className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>¿Cómo es la zona?</span>
+              </button>
+              {onVerifyListing &&
                   (safeListingUrl ? (
                     <a
                       href={safeListingUrl}
@@ -948,8 +948,7 @@ export function ListingCard({
                       <span>Verificar</span>
                     </button>
                   ))}
-              </div>
-            )}
+            </div>
           </div>
         </div>
 
@@ -1992,6 +1991,23 @@ export function ListingCard({
                 neighborhood: listing.neighborhood,
               })
             : null
+        }
+        zoneContext={
+          showPlaceHistoryModal
+            ? (() => {
+                const coords = resolveListingCoords(listing);
+                return {
+                  street: listing.street,
+                  streetNumber: showStreetNumber ? listing.streetNumber : undefined,
+                  neighborhood: listing.neighborhood,
+                  city: listing.city,
+                  province: listing.province,
+                  lat: coords.lat,
+                  lng: coords.lng,
+                  isSale: isSaleListing(listing),
+                };
+              })()
+            : undefined
         }
         onClose={() => setShowPlaceHistoryModal(false)}
       />

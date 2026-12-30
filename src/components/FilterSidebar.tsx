@@ -12,6 +12,7 @@ import {
   PROPERTY_TYPE_FILTER_OPTIONS,
   SALE_PRICE_OPTIONS,
   isResidentialPropertySubType,
+  togglePropertyTypeSelection,
 } from '../lib/listingFilters';
 import { SectionHelpButton } from './SectionHelpButton';
 
@@ -111,6 +112,7 @@ interface MultiSelectFilterProps {
   selected: string[];
   optionCounts?: Record<string, number>;
   onChange: (next: string[]) => void;
+  onToggleItem?: (item: string) => void;
   dataTour?: string;
   tourForceOpen?: boolean;
 }
@@ -121,6 +123,7 @@ function MultiSelectFilter({
   selected,
   optionCounts,
   onChange,
+  onToggleItem,
   dataTour,
   tourForceOpen,
 }: MultiSelectFilterProps) {
@@ -144,6 +147,10 @@ function MultiSelectFilter({
   }, [options, search]);
 
   const toggleItem = (item: string) => {
+    if (onToggleItem) {
+      onToggleItem(item);
+      return;
+    }
     if (selected.includes(item)) {
       onChange(selected.filter((x) => x !== item));
     } else {
@@ -160,12 +167,18 @@ function MultiSelectFilter({
     onChange([]);
   };
 
-  const triggerText =
-    selected.length === 0
-      ? label
-      : selected.length === 1
-      ? selected[0]
-      : `${label} (${selected.length})`;
+  const triggerText = useMemo(() => {
+    if (selected.length === 0) return label;
+    if (label === 'Tipo de inmueble' && selected.includes('Viviendas')) {
+      const nonResCount = selected.filter(
+        (item) => item !== 'Viviendas' && !isResidentialPropertySubType(item)
+      ).length;
+      if (nonResCount === 0) return 'Viviendas';
+      const displayCount = selected.filter((item) => item !== 'Viviendas').length;
+      return `${label} (${displayCount})`;
+    }
+    return selected.length === 1 ? selected[0] : `${label} (${selected.length})`;
+  }, [label, selected]);
 
   const selectedCountTotal = useMemo(() => {
     if (!optionCounts || selected.length === 0) return null;
@@ -500,6 +513,11 @@ export function FilterSidebar({
           selected={selectedPropertyTypes}
           optionCounts={facetCounts?.propertyTypes}
           onChange={onChangePropertyTypes}
+          onToggleItem={(item) =>
+            onChangePropertyTypes(
+              togglePropertyTypeSelection(selectedPropertyTypes, item)
+            )
+          }
         />
 
         {/* Provincia — searchable multi-select matching screenshot */}
