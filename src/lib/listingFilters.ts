@@ -415,6 +415,11 @@ const RESIDENTIAL_PROPERTY_SET = new Set<string>(
   RESIDENTIAL_PROPERTY_FILTER_OPTIONS
 );
 
+export const DEFAULT_VIVIENDAS_FILTER_SELECTION: ReadonlyArray<string> = [
+  'Viviendas',
+  ...RESIDENTIAL_PROPERTY_FILTER_OPTIONS,
+];
+
 export function isResidentialPropertySubType(subType: string): boolean {
   return RESIDENTIAL_PROPERTY_SET.has(subType);
 }
@@ -575,6 +580,8 @@ function detectNonResidentialLabel(
 
 export function getListingSubTypeLabel(listing: {
   type: string;
+  operation?: string;
+  price?: number;
   rawPropertyType?: string;
   description?: string;
   listingUrl?: string;
@@ -595,7 +602,11 @@ export function getListingSubTypeLabel(listing: {
   );
   if (descNonRes) return descNonRes;
 
-  if (listing.type === 'Habitación') return 'Habitación';
+  const isMisclassifiedRoom =
+    listing.type === 'Habitación' &&
+    (isSaleListing(listing) || (typeof listing.price === 'number' && listing.price > 1500));
+
+  if (listing.type === 'Habitación' && !isMisclassifiedRoom) return 'Habitación';
   if (listing.type === 'Estudio') return 'Estudio';
   if (listing.type === 'Ático') return 'Ático';
 
@@ -603,7 +614,7 @@ export function getListingSubTypeLabel(listing: {
   const raw = (listing.rawPropertyType || '').toLowerCase();
   const combined = `${raw} ${desc}`;
   if (/\b(casa adosada|adosado|pareado)\b/.test(combined)) return 'Casa adosada';
-  if (/\b(casa de campo|mas[ií]a|casa rural|cortijo)\b/.test(combined)) {
+  if (/\b(casa de campo|mas[ií]a|casa rural|cortijo|alquer[ií]a)\b/.test(combined)) {
     return 'Casa de campo';
   }
   if (/\b(casa|chalet|villa)\b/.test(combined)) return 'Casa / Chalet';

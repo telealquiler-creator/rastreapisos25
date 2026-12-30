@@ -591,7 +591,7 @@ export function detectOperation(
 function detectType(rawInmueble: string): PropertyType {
   const lower = rawInmueble.toLowerCase();
   if (
-    /\b(local|nave|garaje|parking|cochera|oficina|despacho|trastero|terreno|parcela|solar|edificio)\b/.test(
+    /\b(local|nave|garaje|parking|cochera|oficina|despacho|trastero|terreno|parcela|solar|edificio|finca|mas[ií]a|cortijo|villa|alquer[ií]a|rural)\b/.test(
       lower
     )
   ) {
@@ -611,7 +611,7 @@ function detectType(rawInmueble: string): PropertyType {
   ) {
     return 'Piso';
   }
-  return 'Habitación';
+  return 'Piso';
 }
 
 function hashKey(str: string): string {
@@ -1112,6 +1112,10 @@ export function parseRastreaPisosCsv(
     }
     const rawOpCell = opColIdx >= 0 ? r[opColIdx] || '' : '';
     const operation = detectOperation(rawOpCell, inmuebleCol, listingUrl);
+    const safeType: PropertyType =
+      type === 'Habitación' && (operation === 'Venta' || price > 1500)
+        ? 'Piso'
+        : type;
 
     let description = stripPhonesFromDescription(
       (r[6] || '')
@@ -1173,7 +1177,7 @@ export function parseRastreaPisosCsv(
     parsed.push({
       id,
       reference,
-      type,
+      type: safeType,
       ...(rawPropertyType ? { rawPropertyType } : {}),
       ...(operation === 'Venta' ? { operation } : {}),
       availabilityLabel: 'Disponibilidad sin confirmar',

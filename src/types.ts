@@ -27,6 +27,7 @@ export type AppView =
   | 'historia'
   | 'faq'
   | 'faq-app'
+  | 'recorridos'
   | 'blogs'
   | 'asesoria-ia'
   | 'crm'

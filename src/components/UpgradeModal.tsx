@@ -17,6 +17,9 @@ import {
 } from '../lib/promoOffer';
 import { STORE_PRODUCTS, type AccessPassProductId } from '../lib/store';
 import premiumScheduleVisitImg from '../assets/images/premium_schedule_visit_1798472798089.jpg';
+import premiumRoomPromoImg from '../assets/images/premium_room_promo_1798392768406.jpg';
+import premiumWhatsappChatImg from '../assets/images/premium_whatsapp_chat_1798392832855.jpg';
+import premiumPhotosPromoImg from '../assets/images/premium_photos_promo_1798392912137.jpg';
 
 export type UpgradeModalReason =
   | 'contact'
@@ -52,7 +55,7 @@ const MODAL_CONTENT: Record<
   }
 > = {
   contact: {
-    imageSrc: '/src/assets/images/premium_room_promo_1798392768406.jpg',
+    imageSrc: premiumRoomPromoImg,
     imageAlt: 'Habitación luminosa en Valencia lista para entrar a vivir',
     badgeLabel: 'Acceso Premium · Oferta especial',
     bodyText:
@@ -61,7 +64,7 @@ const MODAL_CONTENT: Record<
     kind: 'contact',
   },
   whatsapp: {
-    imageSrc: '/src/assets/images/premium_whatsapp_chat_1798392832855.jpg',
+    imageSrc: premiumWhatsappChatImg,
     imageAlt:
       'Teléfono con chat directo y llaves de apartamento en una mesa soleada en Valencia',
     badgeLabel: 'Chat directo WhatsApp · Oferta especial',
@@ -71,7 +74,7 @@ const MODAL_CONTENT: Record<
     kind: 'whatsapp',
   },
   photos: {
-    imageSrc: '/src/assets/images/premium_photos_promo_1798392912137.jpg',
+    imageSrc: premiumPhotosPromoImg,
     imageAlt:
       'Salón luminoso y dormitorio en piso mediterráneo reformado en Valencia',
     badgeLabel: 'Fotos reales del anuncio · Oferta especial',
@@ -81,7 +84,7 @@ const MODAL_CONTENT: Record<
     kind: 'photos',
   },
   description: {
-    imageSrc: '/src/assets/images/premium_photos_promo_1798392912137.jpg',
+    imageSrc: premiumPhotosPromoImg,
     imageAlt:
       'Interior luminoso de vivienda en alquiler en Valencia con toda la información del anuncio',
     badgeLabel: 'Descripción completa · Oferta especial',
@@ -91,7 +94,7 @@ const MODAL_CONTENT: Record<
     kind: 'description',
   },
   verification_proof: {
-    imageSrc: '/src/assets/images/premium_photos_promo_1798392912137.jpg',
+    imageSrc: premiumPhotosPromoImg,
     imageAlt: 'Verificación de anuncio con capturas de pantalla y fecha/hora exacta',
     badgeLabel: 'Prueba de verificación · Solo clientes de pago',
     bodyText:

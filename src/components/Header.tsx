@@ -58,7 +58,7 @@ interface HeaderProps {
 }
 
 const VIEW_TITLES: Record<AppView, string> = {
-  buscar: '¡¡¡Aquí solo verás particulares!!!',
+  buscar: '¡Aquí solo verás particulares!',
   perfil: 'Perfil y copias de seguridad en Google Drive',
   facturas: 'Facturas',
   favoritos: 'Mis favoritos',
@@ -73,7 +73,8 @@ const VIEW_TITLES: Record<AppView, string> = {
   guias: `Guías Premium · ${PROPERTY_GUIDES_CATALOG.length} guías por tipo de inmueble y operación`,
   historia: 'Historia de… · Provincia, localidad, distrito y barrio',
   faq: 'Preguntas frecuentes inmobiliarias · 44 dudas legales de alquiler y compra en España',
-  'faq-app': 'Preguntas frecuentes · Guía completa de uso de RastreaPisos',
+  'faq-app': 'Preguntas frecuentes de RastreaPisos · Guía completa de la plataforma',
+  recorridos: 'Recorridos y guías de ayuda en la interfaz',
   blogs: 'Blogs inmobiliarios · 17 referencias, portales y bloques por comprador',
   'asesoria-ia': 'Asesoría jurídica (IA) · Recursos externos independientes',
   crm: 'CRM y Red Comercial · Jerarquía, actividad y comisiones',
@@ -184,6 +185,7 @@ export function Header({
       view !== 'historia' &&
       view !== 'faq' &&
       view !== 'faq-app' &&
+      view !== 'recorridos' &&
       view !== 'blogs' &&
       view !== 'asesoria-ia'
     ) {
@@ -240,7 +242,8 @@ export function Header({
       ? [{ label: crmLabel, view: 'crm' as AppView }]
       : []),
     { label: 'Contactar', view: 'contactar' },
-    { label: 'Preguntas frecuentes', view: 'faq-app', count: APP_FAQ_ITEMS.length },
+    { label: 'Preguntas frecuentes de RastreaPisos', view: 'faq-app', count: APP_FAQ_ITEMS.length },
+    { label: 'Recorridos y guías de ayuda', view: 'recorridos' },
   ];
 
   const utilityMenuItems: {
@@ -347,6 +350,7 @@ export function Header({
                       currentView === 'historia' ||
                       currentView === 'faq' ||
                       currentView === 'faq-app' ||
+                      currentView === 'recorridos' ||
                       currentView === 'blogs' ||
                       currentView === 'guias' ||
                       currentView === 'asesoria-ia'
@@ -775,7 +779,14 @@ export function Header({
       {/* Clean navy title band — includes full tour button & persistent admin "Ver como" switcher on all views */}
       <div className="bg-[#06143d] text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-3 py-1.5 sm:px-5">
-          <p className="text-left text-xs font-semibold sm:text-[13px]">
+          <p
+            data-testid="header-banner-title"
+            className={
+              currentView === 'buscar'
+                ? 'text-left font-display text-[17px] leading-tight font-extrabold tracking-tight text-white sm:text-[19px] md:text-[21px] lg:text-[23px]'
+                : 'text-left text-xs font-semibold sm:text-[13px]'
+            }
+          >
             {currentView === 'perfil' && !isAdmin
               ? 'Perfil de usuario'
               : currentView === 'facturas' && isPartnerRestrictedRole
