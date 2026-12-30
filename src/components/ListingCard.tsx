@@ -750,58 +750,60 @@ export function ListingCard({
             {(listing.street || onOpenListingMap) && (
               <div
                 data-tour="listing-address"
-                className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 sm:justify-start"
+                className="flex w-full flex-wrap items-center justify-center gap-x-2 gap-y-1.5 sm:justify-between"
               >
-                {listing.street && (
-                  <button
-                    type="button"
-                    onClick={() => onOpenContact(listing)}
-                    className={`inline-flex items-center justify-center gap-1.5 text-center font-bold transition-colors sm:justify-start sm:text-left ${
-                      isManagedDark
-                        ? 'text-gray-100 hover:text-white'
-                        : 'text-[#5c6f84] hover:text-[#06143d]'
-                    }`}
-                  >
-                    <MapPin
-                      className={`h-4 w-4 shrink-0 ${
-                        isManagedDark ? 'text-[#ff8f80]' : 'text-[#ff4d36]'
+                <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 sm:justify-start">
+                  {listing.street && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenContact(listing)}
+                      className={`inline-flex items-center justify-center gap-1.5 text-center font-bold transition-colors sm:justify-start sm:text-left ${
+                        isManagedDark
+                          ? 'text-gray-100 hover:text-white'
+                          : 'text-[#5c6f84] hover:text-[#06143d]'
                       }`}
-                    />
-                    <span>{listing.street}</span>
-                  </button>
-                )}
-                {showStreetNumber && listing.streetNumber && (
-                  <span
-                    className={`inline-flex h-5 items-center rounded-md border px-1.5 text-[10px] font-extrabold tabular-nums ${
-                      isManagedDark
-                        ? 'border-[#34d399]/50 bg-[#0b7a4b]/35 text-[#a7f3d0]'
-                        : 'border-[#86efac] bg-[#ecfdf5] text-[#065f46]'
-                    }`}
-                  >
-                    Portal {listing.streetNumber}
-                  </span>
-                )}
-                {!showStreetNumber && listing.streetNumber && (
-                  <button
-                    type="button"
-                    onClick={() => onLockedStreetNumberClick?.(listing)}
-                    title="Número de portal disponible para usuarios Premium"
-                    className={`inline-flex h-5 items-center gap-1 rounded-md border px-1.5 text-[10px] font-bold transition-colors ${
-                      isManagedDark
-                        ? 'border-[#fcd34d]/40 bg-[#92400e]/30 text-[#fde68a] hover:bg-[#92400e]/50'
-                        : 'border-[#fde68a] bg-[#fffbeb] text-[#92400e] hover:bg-[#fef3c7]'
-                    }`}
-                  >
-                    <Lock className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
-                    <span>Ver portal · Premium</span>
-                  </button>
-                )}
+                    >
+                      <MapPin
+                        className={`h-4 w-4 shrink-0 ${
+                          isManagedDark ? 'text-[#ff8f80]' : 'text-[#ff4d36]'
+                        }`}
+                      />
+                      <span>{listing.street}</span>
+                    </button>
+                  )}
+                  {showStreetNumber && listing.streetNumber && (
+                    <span
+                      className={`inline-flex h-5 items-center rounded-md border px-1.5 text-[10px] font-extrabold tabular-nums ${
+                        isManagedDark
+                          ? 'border-[#34d399]/50 bg-[#0b7a4b]/35 text-[#a7f3d0]'
+                          : 'border-[#86efac] bg-[#ecfdf5] text-[#065f46]'
+                      }`}
+                    >
+                      Portal {listing.streetNumber}
+                    </span>
+                  )}
+                  {!showStreetNumber && listing.streetNumber && (
+                    <button
+                      type="button"
+                      onClick={() => onLockedStreetNumberClick?.(listing)}
+                      title="Número de portal disponible para usuarios Premium"
+                      className={`inline-flex h-5 items-center gap-1 rounded-md border px-1.5 text-[10px] font-bold transition-colors ${
+                        isManagedDark
+                          ? 'border-[#fcd34d]/40 bg-[#92400e]/30 text-[#fde68a] hover:bg-[#92400e]/50'
+                          : 'border-[#fde68a] bg-[#fffbeb] text-[#92400e] hover:bg-[#fef3c7]'
+                      }`}
+                    >
+                      <Lock className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                      <span>Ver portal · Premium</span>
+                    </button>
+                  )}
+                </div>
                 {onOpenListingMap && (
                   <button
                     type="button"
                     data-tour="listing-map-btn"
                     onClick={() => onOpenListingMap(listing)}
-                    className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-[11px] font-extrabold whitespace-nowrap transition-colors ${
+                    className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-md border px-2.5 text-[11px] font-extrabold whitespace-nowrap transition-colors sm:ml-auto ${
                       isManagedDark
                         ? 'border-white/35 bg-white/10 text-white hover:bg-white/20'
                         : 'border-[#ffcdc6] bg-[#fff5f3] text-[#c8321e] hover:bg-[#ffe8e4]'
@@ -1208,38 +1210,40 @@ export function ListingCard({
           >
             <div
               data-tour="listing-owner-name"
-              className={`flex flex-wrap items-center justify-center gap-1.5 sm:justify-start sm:gap-2.5 ${subtleTextClass}`}
+              className={`flex flex-wrap items-center justify-center gap-1.5 sm:flex-nowrap sm:justify-start sm:gap-2.5 ${subtleTextClass}`}
             >
               <span
-                className={`font-bold sm:text-[15px] sm:leading-none sm:font-normal sm:tracking-tight sm:uppercase @[440px]:text-[17px] ${subtleTextClass}`}
+                className={`font-bold sm:inline-flex sm:w-[132px] sm:shrink-0 sm:items-center sm:text-[15px] sm:leading-none sm:font-normal sm:tracking-tight sm:uppercase @[440px]:w-[146px] @[440px]:text-[17px] ${subtleTextClass}`}
               >
                 <span className="sm:hidden">Propietario/a</span>
                 <span className="hidden sm:inline">PROPIETARIO/A:</span>
               </span>
-              <span
-                className={`inline-flex items-center gap-1 font-bold sm:gap-2 sm:text-[22px] sm:leading-none sm:font-extrabold @[440px]:text-[26px] ${strongTextClass}`}
-              >
-                <OwnerGenderIcon gender={ownerGender} isDark={isManagedDark} />
-                <span>{ownerName}</span>
-              </span>
-              {ownerAdsCount > 1 && (
+              <span className="inline-flex flex-wrap items-center justify-center gap-1.5 sm:justify-start sm:gap-2">
                 <span
-                  className={`text-xs font-semibold ${
-                    isManagedDark ? 'text-[#fcd34d]' : 'text-[#b45309]'
-                  }`}
+                  className={`inline-flex items-center gap-1 font-bold sm:gap-2 sm:text-[22px] sm:leading-none sm:font-extrabold @[440px]:text-[26px] ${strongTextClass}`}
                 >
-                  ({ownerAdsCount} anuncios con este teléfono)
+                  <OwnerGenderIcon gender={ownerGender} isDark={isManagedDark} />
+                  <span>{ownerName}</span>
                 </span>
-              )}
+                {ownerAdsCount > 1 && (
+                  <span
+                    className={`text-xs font-semibold ${
+                      isManagedDark ? 'text-[#fcd34d]' : 'text-[#b45309]'
+                    }`}
+                  >
+                    ({ownerAdsCount} anuncios con este teléfono)
+                  </span>
+                )}
+              </span>
             </div>
 
             <button
               type="button"
               data-tour="listing-owner-phone"
               onClick={() => onOpenContact(listing)}
-              className="flex w-full flex-col items-center gap-1 text-center transition-opacity hover:opacity-85 sm:flex-row sm:flex-wrap sm:items-center sm:justify-start sm:gap-x-3 sm:gap-y-1 sm:text-left"
+              className="flex w-full flex-col items-center gap-1 text-center transition-opacity hover:opacity-85 sm:flex-row sm:flex-wrap sm:items-center sm:justify-start sm:gap-x-2.5 sm:gap-y-1 sm:text-left"
             >
-              <span className="inline-flex items-center justify-center gap-2 sm:justify-start sm:gap-2.5">
+              <span className="inline-flex items-center justify-center gap-2 sm:w-[132px] sm:shrink-0 sm:justify-start sm:gap-2 @[440px]:w-[146px]">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0073b7] text-white sm:h-8 sm:w-8">
                   <Phone className="h-4 w-4 stroke-[2.2]" />
                 </span>
@@ -1249,6 +1253,8 @@ export function ListingCard({
                   <span className="sm:hidden">Teléfono</span>
                   <span className="hidden sm:inline">TELEFONO:</span>
                 </span>
+              </span>
+              <span className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 sm:justify-start">
                 <strong
                   className={`whitespace-nowrap text-[24px] font-extrabold tracking-tight tabular-nums sm:text-[28px] sm:leading-none @[440px]:text-[36px] @[440px]:tracking-[0.03em] ${
                     isManagedDark ? 'text-white' : 'text-[#06143d]'
@@ -1256,12 +1262,12 @@ export function ListingCard({
                 >
                   {displayPhone}
                 </strong>
+                {isPhoneMasked && (
+                  <span className={`text-xs ${mutedTextClass}`}>
+                    contacto protegido
+                  </span>
+                )}
               </span>
-              {isPhoneMasked && (
-                <span className={`text-xs ${mutedTextClass}`}>
-                  contacto protegido
-                </span>
-              )}
             </button>
           </div>
 
