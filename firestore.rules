@@ -1,0 +1,1439 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ─── Shared Hardened Helpers ──────────────────────────────────────────
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'telealquiler@gmail.com' ||
+        request.auth.token.email == 'asociacioninmobiliaria2012@gmail.com' ||
+        request.auth.token.email == 'mapasprograma10@gmail.com' ||
+        request.auth.token.email == 'mapaprograma10@gmail.com' ||
+        request.auth.token.email == 'inversimedia@gmail.com'
+      );
+    }
+
+    function isVerifier() {
+      return isVerifiedUser() && (
+        isAdmin() || (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['verificador', 'captador', 'central']
+        )
+      );
+    }
+
+    function isPremiumUser() {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.plan == 'premium';
+    }
+
+    function hasUnlockedListing(listingId) {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)/state/listings) &&
+        'unlockedListings' in get(/databases/$(database)/documents/users/$(request.auth.uid)/state/listings).data &&
+        listingId in get(/databases/$(database)/documents/users/$(request.auth.uid)/state/listings).data.unlockedListings;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringList(val, maxLen) {
+      return val is list
+        && val.size() <= maxLen
+        && (val.size() == 0 || val[0] is string);
+    }
+
+    function isValidFilterState(f) {
+      return f is map
+        && f.keys().hasAll([
+          'type',
+          'provinces',
+          'cities',
+          'neighborhoods',
+          'minPrice',
+          'maxPrice',
+          'publicationDateFrom',
+          'publicationDateTo',
+          'referenceQuery',
+          'phoneQuery',
+          'onlyFavorites',
+          'hideContacted',
+          'hideDiscarded',
+          'hideUnavailable',
+          'ownerRepeatFilter'
+        ])
+        && f.keys().hasOnly([
+          'type',
+          'provinces',
+          'cities',
+          'neighborhoods',
+          'minPrice',
+          'maxPrice',
+          'publicationDateFrom',
+          'publicationDateTo',
+          'referenceQuery',
+          'phoneQuery',
+          'onlyFavorites',
+          'hideContacted',
+          'hideDiscarded',
+          'hideUnavailable',
+          'hideNoAnswer',
+          'hideRejected',
+          'onlyVerified',
+          'onlyWhatsAppContactable',
+          'onlyOwnerReplies',
+          'ownerRepeatFilter'
+        ])
+        && f.type in ['', 'Habitación', 'Piso', 'Estudio', 'Ático']
+        && isValidStringList(f.provinces, 100)
+        && isValidStringList(f.cities, 200)
+        && isValidStringList(f.neighborhoods, 300)
+        && isValidString(f.minPrice, 0, 20)
+        && isValidString(f.maxPrice, 0, 20)
+        && isValidString(f.publicationDateFrom, 0, 20)
+        && isValidString(f.publicationDateTo, 0, 20)
+        && isValidString(f.referenceQuery, 0, 60)
+        && isValidString(f.phoneQuery, 0, 40)
+        && f.onlyFavorites is bool
+        && f.hideContacted is bool
+        && f.hideDiscarded is bool
+        && f.hideUnavailable is bool
+        && (!('hideNoAnswer' in f) || f.hideNoAnswer is bool)
+        && (!('hideRejected' in f) || f.hideRejected is bool)
+        && (!('onlyVerified' in f) || f.onlyVerified is bool)
+        && (!('onlyWhatsAppContactable' in f) || f.onlyWhatsAppContactable is bool)
+        && (!('onlyOwnerReplies' in f) || f.onlyOwnerReplies is bool)
+        && f.ownerRepeatFilter in ['all', 'unique', 'repeated'];
+    }
+
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'ownerEmail',
+          'version',
+          'displayName',
+          'email',
+          'phone',
+          'preferredProvince',
+          'taxId',
+          'billingAddress',
+          'role',
+          'plan',
+          'invitedBy',
+          'lastFilters',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'ownerEmail',
+          'version',
+          'displayName',
+          'email',
+          'phone',
+          'preferredProvince',
+          'taxId',
+          'billingAddress',
+          'role',
+          'plan',
+          'invitedBy',
+          'lastFilters',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isValidString(data.ownerEmail, 3, 200)
+        && isValidString(data.version, 1, 40)
+        && isValidString(data.displayName, 1, 120)
+        && isValidString(data.email, 3, 200)
+        && isValidString(data.phone, 0, 40)
+        && isValidString(data.preferredProvince, 0, 80)
+        && isValidString(data.taxId, 0, 40)
+        && isValidString(data.billingAddress, 0, 250)
+        && data.role in ['central', 'distribuidor', 'house-hunter', 'afiliado', 'verificador', 'captador', 'cliente']
+        && data.plan in ['freemium', 'premium']
+        && isValidString(data.invitedBy, 0, 120)
+        && isValidFilterState(data.lastFilters)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserListingsState(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'favorites',
+          'contacted',
+          'discarded',
+          'unavailable',
+          'rented',
+          'contactedAt',
+          'notes',
+          'whatsappMessages',
+          'whatsappSentAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'favorites',
+          'contacted',
+          'discarded',
+          'unavailable',
+          'rented',
+          'noAnswer',
+          'rejected',
+          'unlockedListings',
+          'unlockCredits',
+          'contactedAt',
+          'notes',
+          'whatsappMessages',
+          'whatsappSentAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isValidStringList(data.favorites, 1000)
+        && isValidStringList(data.contacted, 1000)
+        && isValidStringList(data.discarded, 1000)
+        && isValidStringList(data.unavailable, 1000)
+        && isValidStringList(data.rented, 1000)
+        && (!('noAnswer' in data) || isValidStringList(data.noAnswer, 1000))
+        && (!('rejected' in data) || isValidStringList(data.rejected, 1000))
+        && (!('unlockedListings' in data) || isValidStringList(data.unlockedListings, 1000))
+        && (!('unlockCredits' in data) || (data.unlockCredits is number && data.unlockCredits >= 0 && data.unlockCredits <= 100000))
+        && data.contactedAt is map && data.contactedAt.size() <= 1000
+        && data.notes is map && data.notes.size() <= 1000
+        && data.whatsappMessages is map && data.whatsappMessages.size() <= 1000
+        && data.whatsappSentAt is map && data.whatsappSentAt.size() <= 1000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInvoice(data, userId, invoiceId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'id',
+          'number',
+          'date',
+          'concept',
+          'amount',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'id',
+          'number',
+          'date',
+          'dueDate',
+          'concept',
+          'amount',
+          'baseAmount',
+          'taxRate',
+          'taxAmount',
+          'status',
+          'paidAt',
+          'paymentMethod',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isValidId(data.id)
+        && data.id == invoiceId
+        && isValidString(data.number, 1, 64)
+        && isValidString(data.date, 1, 20)
+        && (!('dueDate' in data) || isValidString(data.dueDate, 0, 20))
+        && isValidString(data.concept, 1, 200)
+        && data.amount is number && data.amount >= 0 && data.amount <= 100000
+        && (!('baseAmount' in data) || (data.baseAmount is number && data.baseAmount >= 0 && data.baseAmount <= 100000))
+        && (!('taxRate' in data) || (data.taxRate is number && data.taxRate >= 0 && data.taxRate <= 100))
+        && (!('taxAmount' in data) || (data.taxAmount is number && data.taxAmount >= 0 && data.taxAmount <= 100000))
+        && data.status in ['Pagada', 'Pendiente']
+        && (!('paidAt' in data) || isValidString(data.paidAt, 0, 40))
+        && (!('paymentMethod' in data) || isValidString(data.paymentMethod, 0, 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSupportMessage(data, userId, messageId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'id',
+          'subject',
+          'message',
+          'createdAtText',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'id',
+          'subject',
+          'message',
+          'createdAtText',
+          'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isValidId(data.id)
+        && data.id == messageId
+        && isValidString(data.subject, 1, 160)
+        && isValidString(data.message, 1, 3000)
+        && isValidString(data.createdAtText, 1, 40)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserCart(data, userId) {
+      return data.keys().hasAll(['ownerId', 'items', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'items', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.items is list
+        && data.items.size() <= 30
+        && (data.items.size() == 0 || data.items[0] is map)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScheduledVisit(data, userId, visitId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'id',
+          'listingId',
+          'listingRef',
+          'title',
+          'address',
+          'city',
+          'price',
+          'phone',
+          'listingUrl',
+          'date',
+          'time',
+          'durationMinutes',
+          'status',
+          'notes',
+          'createdAtText',
+          'updatedAtText',
+          'updatedAtServer'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'id',
+          'listingId',
+          'listingRef',
+          'title',
+          'address',
+          'city',
+          'price',
+          'phone',
+          'listingUrl',
+          'date',
+          'time',
+          'durationMinutes',
+          'status',
+          'notes',
+          'createdAtText',
+          'updatedAtText',
+          'updatedAtServer'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isValidId(data.id)
+        && data.id == visitId
+        && isValidString(data.listingId, 0, 128)
+        && isValidString(data.listingRef, 0, 60)
+        && isValidString(data.title, 1, 200)
+        && isValidString(data.address, 0, 240)
+        && isValidString(data.city, 0, 120)
+        && data.price is number && data.price >= 0 && data.price <= 1000000
+        && isValidString(data.phone, 0, 40)
+        && isValidString(data.listingUrl, 0, 500)
+        && isValidString(data.date, 0, 20)
+        && isValidString(data.time, 0, 10)
+        && data.durationMinutes is number && data.durationMinutes >= 15 && data.durationMinutes <= 480
+        && data.status in ['pendiente', 'confirmada', 'realizada', 'cancelada']
+        && isValidString(data.notes, 0, 1000)
+        && isValidString(data.createdAtText, 1, 40)
+        && isValidString(data.updatedAtText, 1, 40)
+        && data.updatedAtServer is timestamp;
+    }
+
+    // ─── Admins Lookup Collection (read-only from client) ─────────────────
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isOwner(adminId);
+      allow list, write: if false;
+    }
+
+    // ─── Private User Account Documents (PII strictly isolated) ───────────
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isVerifiedUser() && existing().ownerId == request.auth.uid);
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (incoming().role == 'cliente' && incoming().plan == 'freemium'));
+
+      allow update: if isValidId(userId)
+        && isSignedIn()
+        && isValidUserAccount(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().role == existing().role &&
+            (
+              // Action: update profile details or saved filters (no role/plan escalation)
+              (incoming().plan == existing().plan &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'version',
+                  'displayName',
+                  'email',
+                  'phone',
+                  'preferredProvince',
+                  'taxId',
+                  'billingAddress',
+                  'invitedBy',
+                  'lastFilters',
+                  'updatedAt'
+                ])) ||
+              // Action: upgrade simulated plan to premium during checkout
+              (existing().plan == 'freemium' &&
+                incoming().plan == 'premium' &&
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'version',
+                  'displayName',
+                  'phone',
+                  'taxId',
+                  'billingAddress',
+                  'plan',
+                  'updatedAt'
+                ]))
+            )
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+
+      // ── Subcollection: Listing States & Shopping Cart ──
+      match /state/{stateId} {
+        allow get: if isValidId(userId) && isValidId(stateId)
+          && stateId in ['listings', 'cart']
+          && (isOwner(userId) || isAdmin());
+        allow list: if false;
+
+        allow create: if isValidId(userId) && isValidId(stateId)
+          && isOwner(userId)
+          && (
+            (stateId == 'listings'
+              && isValidUserListingsState(incoming(), userId)
+              && exists(/databases/$(database)/documents/users/$(userId))
+              && incoming().updatedAt == request.time) ||
+            (stateId == 'cart'
+              && isValidUserCart(incoming(), userId)
+              && incoming().updatedAt == request.time)
+          );
+
+        allow update: if isValidId(userId) && isValidId(stateId)
+          && isSignedIn()
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && (
+            (stateId == 'listings'
+              && isValidUserListingsState(incoming(), userId)
+              && exists(/databases/$(database)/documents/users/$(userId))
+              && (
+                isAdmin() ||
+                (
+                  isOwner(userId) &&
+                  incoming().diff(existing()).affectedKeys().hasOnly([
+                    'favorites',
+                    'contacted',
+                    'discarded',
+                    'unavailable',
+                    'rented',
+                    'noAnswer',
+                    'rejected',
+                    'unlockedListings',
+                    'unlockCredits',
+                    'contactedAt',
+                    'notes',
+                    'whatsappMessages',
+                    'whatsappSentAt',
+                    'updatedAt'
+                  ])
+                )
+              )) ||
+            (stateId == 'cart'
+              && isValidUserCart(incoming(), userId)
+              && (isOwner(userId) || isAdmin()))
+          );
+
+        allow delete: if isValidId(userId) && isValidId(stateId) && isAdmin();
+      }
+
+      // ── Subcollection: Scheduled Property Visits ──
+      match /visits/{visitId} {
+        allow get: if isValidId(userId) && isValidId(visitId)
+          && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId)
+          && (isOwner(userId) || isAdmin());
+
+        allow create: if isValidId(userId) && isValidId(visitId)
+          && (isOwner(userId) || isAdmin())
+          && isValidScheduledVisit(incoming(), userId, visitId)
+          && incoming().updatedAtServer == request.time;
+
+        allow update: if isValidId(userId) && isValidId(visitId)
+          && (isOwner(userId) || isAdmin())
+          && isValidScheduledVisit(incoming(), userId, visitId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().updatedAtServer == request.time;
+
+        allow delete: if isValidId(userId) && isValidId(visitId)
+          && (isOwner(userId) || isAdmin());
+      }
+
+      // ── Subcollection: Billing Invoices ──
+      match /invoices/{invoiceId} {
+        allow get: if isValidId(userId) && isValidId(invoiceId)
+          && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId)
+          && (isOwner(userId) || isAdmin());
+
+        allow create: if isValidId(userId) && isValidId(invoiceId)
+          && (isOwner(userId) || isAdmin())
+          && isValidInvoice(incoming(), userId, invoiceId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId) && isValidId(invoiceId)
+          && isSignedIn()
+          && isValidInvoice(incoming(), userId, invoiceId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (
+              isOwner(userId) &&
+              existing().status == 'Pendiente' &&
+              incoming().status == 'Pagada' &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'paidAt',
+                'paymentMethod',
+                'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isValidId(userId) && isValidId(invoiceId)
+          && (
+            isAdmin() ||
+            (
+              isOwner(userId) &&
+              existing().status == 'Pendiente' &&
+              existing().dueDate == 'Al reservar'
+            )
+          );
+      }
+
+      // ── Subcollection: Support Messages ──
+      match /supportMessages/{messageId} {
+        allow get: if isValidId(userId) && isValidId(messageId)
+          && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId)
+          && (isOwner(userId) || isAdmin());
+
+        allow create: if isValidId(userId) && isValidId(messageId)
+          && (isOwner(userId) || isAdmin())
+          && isValidSupportMessage(incoming(), userId, messageId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(messageId) && isAdmin();
+      }
+    }
+
+    // ─── CRM Validation Helpers ───────────────────────────────────────────
+    function isValidCommissionConfig(cfg) {
+      return cfg is map
+        && cfg.keys().hasAll([
+          'servicePrice',
+          'billingMode',
+          'distributorPct',
+          'houseHunterPct',
+          'affiliatePct',
+          'payoutDelayDays',
+          'minPayoutEur',
+          'updatedAt'
+        ])
+        && cfg.keys().hasOnly([
+          'servicePrice',
+          'billingMode',
+          'distributorPct',
+          'houseHunterPct',
+          'affiliatePct',
+          'payoutDelayDays',
+          'minPayoutEur',
+          'notes',
+          'updatedAt',
+          'updatedBy',
+          'updatedAtServer'
+        ])
+        && cfg.servicePrice is number && cfg.servicePrice >= 0 && cfg.servicePrice <= 100000
+        && cfg.billingMode in ['pago_unico', 'mensual', 'anual']
+        && cfg.distributorPct is number && cfg.distributorPct >= 0 && cfg.distributorPct <= 100
+        && cfg.houseHunterPct is number && cfg.houseHunterPct >= 0 && cfg.houseHunterPct <= 100
+        && cfg.affiliatePct is number && cfg.affiliatePct >= 0 && cfg.affiliatePct <= 100
+        && (cfg.distributorPct + cfg.houseHunterPct + cfg.affiliatePct) <= 100.001
+        && cfg.payoutDelayDays is number && cfg.payoutDelayDays >= 0 && cfg.payoutDelayDays <= 365
+        && cfg.minPayoutEur is number && cfg.minPayoutEur >= 0 && cfg.minPayoutEur <= 10000
+        && (!('notes' in cfg) || isValidString(cfg.notes, 0, 500))
+        && isValidString(cfg.updatedAt, 1, 40)
+        && (!('updatedBy' in cfg) || isValidString(cfg.updatedBy, 0, 200))
+        && (!('updatedAtServer' in cfg) || cfg.updatedAtServer is timestamp);
+    }
+
+    function isValidCrmDirectoryEntry(data, entryId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'role',
+          'plan',
+          'status',
+          'parentId',
+          'distributorId',
+          'referralCode',
+          'createdAt',
+          'lastLoginAt',
+          'loginCount',
+          'updatedAtServer'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'phone',
+          'preferredProvince',
+          'taxId',
+          'billingAddress',
+          'role',
+          'plan',
+          'status',
+          'parentId',
+          'distributorId',
+          'referralCode',
+          'invitedBy',
+          'createdAt',
+          'lastLoginAt',
+          'loginCount',
+          'loginHistory',
+          'customConditions',
+          'crmNotes',
+          'visitAppointments',
+          'isPendingInvite',
+          'updatedAtServer'
+        ])
+        && isValidId(data.uid)
+        && data.uid == entryId
+        && isValidString(data.displayName, 1, 120)
+        && isValidString(data.email, 0, 200)
+        && (!('phone' in data) || isValidString(data.phone, 0, 40))
+        && (!('preferredProvince' in data) || isValidString(data.preferredProvince, 0, 80))
+        && (!('taxId' in data) || isValidString(data.taxId, 0, 40))
+        && (!('billingAddress' in data) || isValidString(data.billingAddress, 0, 250))
+        && data.role in ['central', 'distribuidor', 'house-hunter', 'afiliado', 'verificador', 'captador', 'cliente']
+        && data.plan in ['freemium', 'premium']
+        && data.status in ['activo', 'inactivo', 'suspendido']
+        && isValidString(data.parentId, 0, 128)
+        && isValidString(data.distributorId, 0, 128)
+        && isValidString(data.referralCode, 0, 40)
+        && (!('invitedBy' in data) || isValidString(data.invitedBy, 0, 120))
+        && isValidString(data.createdAt, 1, 40)
+        && isValidString(data.lastLoginAt, 1, 40)
+        && data.loginCount is number && data.loginCount >= 0 && data.loginCount <= 1000000
+        && (!('loginHistory' in data) || isValidStringList(data.loginHistory, 60))
+        && (!('customConditions' in data) || data.customConditions == null || isValidCommissionConfig(data.customConditions))
+        && (!('crmNotes' in data) || (data.crmNotes is list && data.crmNotes.size() <= 100))
+        && (!('visitAppointments' in data) || (data.visitAppointments is list && data.visitAppointments.size() <= 50))
+        && (!('isPendingInvite' in data) || data.isPendingInvite is bool)
+        && data.updatedAtServer is timestamp;
+    }
+
+    function isValidCrmActivityEvent(data, eventId) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'userEmail',
+          'userName',
+          'type',
+          'title',
+          'createdAt',
+          'createdAtServer'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'userId',
+          'userEmail',
+          'userName',
+          'type',
+          'title',
+          'details',
+          'amount',
+          'createdAt',
+          'actorEmail',
+          'createdAtServer'
+        ])
+        && isValidId(data.id)
+        && data.id == eventId
+        && isValidId(data.userId)
+        && isValidString(data.userEmail, 0, 200)
+        && isValidString(data.userName, 1, 120)
+        && data.type in ['login', 'register', 'filter', 'listing', 'purchase', 'invoice', 'profile', 'crm_note', 'hierarchy', 'conditions', 'payout', 'verification']
+        && isValidString(data.title, 1, 200)
+        && (!('details' in data) || isValidString(data.details, 0, 1000))
+        && (!('amount' in data) || (data.amount is number && data.amount >= 0 && data.amount <= 100000))
+        && isValidString(data.createdAt, 1, 40)
+        && (!('actorEmail' in data) || isValidString(data.actorEmail, 0, 200))
+        && data.createdAtServer is timestamp;
+    }
+
+    function isValidCrmPayout(data, payoutId) {
+      return data.keys().hasAll([
+          'id',
+          'invoiceId',
+          'clientId',
+          'recipientId',
+          'recipientRole',
+          'amount',
+          'status',
+          'updatedAtServer'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'invoiceId',
+          'clientId',
+          'recipientId',
+          'recipientRole',
+          'amount',
+          'status',
+          'paidAt',
+          'paymentMethod',
+          'updatedAtServer'
+        ])
+        && isValidString(data.id, 1, 128)
+        && isValidId(payoutId)
+        && isValidString(data.invoiceId, 1, 128)
+        && isValidString(data.clientId, 1, 128)
+        && isValidString(data.recipientId, 1, 128)
+        && data.recipientRole in ['distribuidor', 'house-hunter', 'afiliado']
+        && data.amount is number && data.amount >= 0 && data.amount <= 100000
+        && data.status in ['pendiente', 'liquidada']
+        && (!('paidAt' in data) || isValidString(data.paidAt, 0, 40))
+        && (!('paymentMethod' in data) || isValidString(data.paymentMethod, 0, 40))
+        && data.updatedAtServer is timestamp;
+    }
+
+    // ─── CRM Global Commission Settings ───────────────────────────────────
+    match /crmSettings/{docId} {
+      allow get: if isValidId(docId) && isVerifiedUser();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(docId)
+        && docId == 'global'
+        && isAdmin()
+        && isValidCommissionConfig(incoming())
+        && incoming().updatedAtServer == request.time;
+      allow delete: if false;
+    }
+
+    // ─── CRM Hierarchy Directory (Admin manages all; partners read subtree) ─
+    match /crmDirectory/{entryId} {
+      allow get: if isValidId(entryId) && isVerifiedUser() && (
+        isAdmin() ||
+        existing().uid == request.auth.uid ||
+        existing().parentId == request.auth.uid ||
+        existing().distributorId == request.auth.uid
+      );
+      allow list: if isAdmin() || (
+        isVerifiedUser() && (
+          existing().uid == request.auth.uid ||
+          existing().parentId == request.auth.uid ||
+          existing().distributorId == request.auth.uid
+        )
+      );
+      allow create, update: if isValidId(entryId)
+        && isVerifiedUser()
+        && isValidCrmDirectoryEntry(incoming(), entryId)
+        && incoming().updatedAtServer == request.time
+        && isAdmin();
+      allow delete: if isValidId(entryId) && isAdmin();
+    }
+
+    // ─── CRM Activity Timeline ────────────────────────────────────────────
+    match /crmActivity/{eventId} {
+      allow get: if isValidId(eventId) && (isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid);
+      allow create: if isValidId(eventId)
+        && isVerifiedUser()
+        && isValidCrmActivityEvent(incoming(), eventId)
+        && incoming().createdAtServer == request.time
+        && (isAdmin() || incoming().userId == request.auth.uid);
+      allow update: if false;
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+
+    // ─── CRM Commission Payouts ───────────────────────────────────────────
+    match /crmPayouts/{payoutId} {
+      allow get: if isValidId(payoutId) && (isAdmin() || (isVerifiedUser() && existing().recipientId == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && existing().recipientId == request.auth.uid);
+      allow create, update: if isValidId(payoutId)
+        && isAdmin()
+        && isValidCrmPayout(incoming(), payoutId)
+        && incoming().updatedAtServer == request.time;
+      allow delete: if isValidId(payoutId) && isAdmin();
+    }
+
+    // ─── Verifier Validation Helpers ──────────────────────────────────────
+    function isValidVerifierSession(data, sessionId) {
+      return data.keys().hasAll([
+          'id',
+          'verifierUid',
+          'verifierName',
+          'verifierEmail',
+          'startedAt',
+          'endedAt',
+          'status',
+          'adsOpenedCount',
+          'adsVerifiedCount',
+          'openedListingIds',
+          'notes',
+          'updatedAtServer'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'verifierUid',
+          'verifierName',
+          'verifierEmail',
+          'startedAt',
+          'endedAt',
+          'status',
+          'adsOpenedCount',
+          'adsVerifiedCount',
+          'openedListingIds',
+          'notes',
+          'updatedAtServer'
+        ])
+        && isValidId(data.id)
+        && data.id == sessionId
+        && isValidId(data.verifierUid)
+        && isValidString(data.verifierName, 1, 120)
+        && isValidString(data.verifierEmail, 0, 200)
+        && isValidString(data.startedAt, 1, 40)
+        && isValidString(data.endedAt, 0, 40)
+        && data.status in ['activa', 'finalizada']
+        && data.adsOpenedCount is number && data.adsOpenedCount >= 0 && data.adsOpenedCount <= 100000
+        && data.adsVerifiedCount is number && data.adsVerifiedCount >= 0 && data.adsVerifiedCount <= 100000
+        && isValidStringList(data.openedListingIds, 500)
+        && isValidString(data.notes, 0, 500)
+        && data.updatedAtServer is timestamp;
+    }
+
+    function isValidListingVerification(data, listingId) {
+      return data.keys().hasAll([
+          'id',
+          'listingId',
+          'rastreaReference',
+          'portal',
+          'portalRef',
+          'checkedUrl',
+          'status',
+          'verifierUid',
+          'verifierName',
+          'sessionId',
+          'sessionStartedAt',
+          'clickedAdAt',
+          'verifiedAt',
+          'phoneConfirmed',
+          'seenPhoneMasked',
+          'advertiserNameConfirmed',
+          'seenAdvertiserName',
+          'hasDateTimeVisible',
+          'hasUrlVisible',
+          'hasContactVisible',
+          'proofCount',
+          'proofIds',
+          'notes',
+          'updatedAtServer'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'listingId',
+          'rastreaReference',
+          'portal',
+          'portalRef',
+          'checkedUrl',
+          'status',
+          'verifierUid',
+          'verifierName',
+          'sessionId',
+          'sessionStartedAt',
+          'clickedAdAt',
+          'verifiedAt',
+          'phoneConfirmed',
+          'seenPhoneMasked',
+          'advertiserNameConfirmed',
+          'seenAdvertiserName',
+          'hasDateTimeVisible',
+          'hasUrlVisible',
+          'hasContactVisible',
+          'whatsappChecked',
+          'whatsappContactable',
+          'ownerReplied',
+          'confirmedParticular',
+          'visitsAllowed',
+          'adExists',
+          'hasPhotos',
+          'photosCount',
+          'phoneMatchesListing',
+          'advertiserNameMatchesListing',
+          'priceMatchesListing',
+          'listingPriceAtCheck',
+          'newPriceSeen',
+          'templateSent',
+          'verificationStartedAt',
+          'verificationDurationMs',
+          'proofCount',
+          'proofIds',
+          'notes',
+          'verifierObservations',
+          'updatedAtServer'
+        ])
+        && isValidId(data.id)
+        && data.id == listingId
+        && isValidId(data.listingId)
+        && data.listingId == listingId
+        && isValidString(data.rastreaReference, 0, 60)
+        && isValidString(data.portal, 0, 80)
+        && isValidString(data.portalRef, 0, 80)
+        && isValidString(data.checkedUrl, 0, 500)
+        && data.status in ['publicado', 'no_disponible', 'sin_contacto', 'dudoso']
+        && isValidId(data.verifierUid)
+        && isValidString(data.verifierName, 1, 120)
+        && isValidString(data.sessionId, 0, 128)
+        && isValidString(data.sessionStartedAt, 0, 40)
+        && isValidString(data.clickedAdAt, 0, 40)
+        && isValidString(data.verifiedAt, 1, 40)
+        && data.phoneConfirmed is bool
+        && isValidString(data.seenPhoneMasked, 0, 40)
+        && data.advertiserNameConfirmed is bool
+        && isValidString(data.seenAdvertiserName, 0, 120)
+        && data.hasDateTimeVisible is bool
+        && data.hasUrlVisible is bool
+        && data.hasContactVisible is bool
+        && (!('whatsappChecked' in data) || data.whatsappChecked is bool)
+        && (!('whatsappContactable' in data) || data.whatsappContactable is bool)
+        && (!('ownerReplied' in data) || data.ownerReplied is bool)
+        && (!('confirmedParticular' in data) || data.confirmedParticular is bool)
+        && (!('visitsAllowed' in data) || data.visitsAllowed is bool)
+        && (!('adExists' in data) || data.adExists is bool)
+        && (!('hasPhotos' in data) || data.hasPhotos is bool)
+        && (!('photosCount' in data) || (data.photosCount is number && data.photosCount >= 0 && data.photosCount <= 50))
+        && (!('phoneMatchesListing' in data) || data.phoneMatchesListing is bool)
+        && (!('advertiserNameMatchesListing' in data) || data.advertiserNameMatchesListing is bool)
+        && (!('priceMatchesListing' in data) || data.priceMatchesListing is bool)
+        && (!('listingPriceAtCheck' in data) || (data.listingPriceAtCheck is number && data.listingPriceAtCheck >= 0 && data.listingPriceAtCheck <= 100000))
+        && (!('newPriceSeen' in data) || (data.newPriceSeen is number && data.newPriceSeen >= 0 && data.newPriceSeen <= 100000))
+        && (!('templateSent' in data) || data.templateSent is bool)
+        && (!('verificationStartedAt' in data) || isValidString(data.verificationStartedAt, 0, 40))
+        && (!('verificationDurationMs' in data) || (data.verificationDurationMs is number && data.verificationDurationMs >= 0 && data.verificationDurationMs <= 604800000))
+        && data.proofCount is number && data.proofCount >= 0 && data.proofCount <= 20
+        && isValidStringList(data.proofIds, 20)
+        && isValidString(data.notes, 0, 1000)
+        && (!('verifierObservations' in data) || isValidString(data.verifierObservations, 0, 1000))
+        && data.updatedAtServer is timestamp;
+    }
+
+    function isValidVerificationProof(data, proofId) {
+      return data.keys().hasAll([
+          'id',
+          'listingId',
+          'verificationId',
+          'verifierUid',
+          'kind',
+          'caption',
+          'dataUrl',
+          'seenPhone',
+          'width',
+          'height',
+          'sizeBytes',
+          'uploadedAt',
+          'createdAtServer'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'listingId',
+          'verificationId',
+          'verifierUid',
+          'kind',
+          'caption',
+          'dataUrl',
+          'seenPhone',
+          'width',
+          'height',
+          'sizeBytes',
+          'uploadedAt',
+          'createdAtServer'
+        ])
+        && isValidId(data.id)
+        && data.id == proofId
+        && isValidId(data.listingId)
+        && isValidId(data.verificationId)
+        && isValidId(data.verifierUid)
+        && data.kind in ['url_y_fecha', 'contacto_y_telefono', 'completa', 'pagina_completa_pdf', 'whatsapp_conversacion', 'foto_inmueble', 'anuncio_retirado', 'otra']
+        && isValidString(data.caption, 0, 200)
+        && isValidString(data.dataUrl, 20, 900000)
+        && isValidString(data.seenPhone, 0, 40)
+        && data.width is number && data.width >= 1 && data.width <= 10000
+        && data.height is number && data.height >= 1 && data.height <= 10000
+        && data.sizeBytes is number && data.sizeBytes >= 0 && data.sizeBytes <= 1000000
+        && isValidString(data.uploadedAt, 1, 40)
+        && data.createdAtServer is timestamp;
+    }
+
+    // ─── Verifier Work Shifts ─────────────────────────────────────────────
+    match /verifierSessions/{sessionId} {
+      allow get: if isValidId(sessionId) && (
+        isAdmin() ||
+        (isVerifiedUser() && existing().verifierUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (
+        isVerifiedUser() && existing().verifierUid == request.auth.uid
+      );
+      allow create: if isValidId(sessionId)
+        && isVerifier()
+        && isValidVerifierSession(incoming(), sessionId)
+        && incoming().updatedAtServer == request.time
+        && (isAdmin() || incoming().verifierUid == request.auth.uid);
+      allow update: if isValidId(sessionId)
+        && isVerifier()
+        && isValidVerifierSession(incoming(), sessionId)
+        && incoming().verifierUid == existing().verifierUid
+        && incoming().updatedAtServer == request.time
+        && (isAdmin() || existing().verifierUid == request.auth.uid);
+      allow delete: if isValidId(sessionId) && isAdmin();
+    }
+
+    // ─── Public Non-PII Listing Verification Badges ───────────────────────
+    match /listingVerifications/{listingId} {
+      allow get, list: if true;
+      allow create: if isValidId(listingId)
+        && isVerifier()
+        && isValidListingVerification(incoming(), listingId)
+        && incoming().updatedAtServer == request.time
+        && (isAdmin() || incoming().verifierUid == request.auth.uid);
+      allow update: if isValidId(listingId)
+        && isVerifier()
+        && isValidListingVerification(incoming(), listingId)
+        && incoming().updatedAtServer == request.time
+        && (isAdmin() || incoming().verifierUid == request.auth.uid);
+      allow delete: if isValidId(listingId) && isAdmin();
+    }
+
+    // ─── Protected Verification Proof Screenshots (Paying Users / Staff) ──
+    match /listingVerificationProofs/{proofId} {
+      allow get: if isValidId(proofId) && (
+        isAdmin() ||
+        isVerifier() ||
+        isPremiumUser() ||
+        hasUnlockedListing(existing().listingId)
+      );
+      allow list: if isAdmin() ||
+        isVerifier() ||
+        isPremiumUser() ||
+        hasUnlockedListing(existing().listingId);
+      allow create: if isValidId(proofId)
+        && isVerifier()
+        && isValidVerificationProof(incoming(), proofId)
+        && incoming().createdAtServer == request.time
+        && (isAdmin() || incoming().verifierUid == request.auth.uid);
+      allow update: if false;
+      allow delete: if isValidId(proofId) && (
+        isAdmin() ||
+        (isVerifier() && existing().verifierUid == request.auth.uid)
+      );
+    }
+
+    // ─── Protected Verified Listing Field Overrides ───────────────────────
+    function isValidListingOverride(data, listingId) {
+      return data.keys().hasAll([
+          'id',
+          'listingId',
+          'verifierUid',
+          'updatedAt',
+          'updatedAtServer'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'listingId',
+          'verifierUid',
+          'phoneFull',
+          'phoneMasked',
+          'advertiserName',
+          'price',
+          'previousPrice',
+          'listingUrl',
+          'updatedAt',
+          'updatedAtServer'
+        ])
+        && isValidId(data.id)
+        && data.id == listingId
+        && isValidId(data.listingId)
+        && data.listingId == listingId
+        && isValidId(data.verifierUid)
+        && (!('phoneFull' in data) || isValidString(data.phoneFull, 0, 40))
+        && (!('phoneMasked' in data) || isValidString(data.phoneMasked, 0, 40))
+        && (!('advertiserName' in data) || isValidString(data.advertiserName, 0, 120))
+        && (!('price' in data) || (data.price is number && data.price >= 0 && data.price <= 1000000))
+        && (!('previousPrice' in data) || (data.previousPrice is number && data.previousPrice >= 0 && data.previousPrice <= 1000000))
+        && (!('listingUrl' in data) || isValidString(data.listingUrl, 0, 500))
+        && isValidString(data.updatedAt, 1, 40)
+        && data.updatedAtServer is timestamp;
+    }
+
+    match /listingOverrides/{listingId} {
+      allow get: if isValidId(listingId) && (
+        isAdmin() ||
+        isVerifier() ||
+        isPremiumUser() ||
+        hasUnlockedListing(listingId)
+      );
+      allow list: if isAdmin() ||
+        isVerifier() ||
+        isPremiumUser();
+      allow create: if isValidId(listingId)
+        && isVerifier()
+        && isValidListingOverride(incoming(), listingId)
+        && incoming().updatedAtServer == request.time
+        && (isAdmin() || incoming().verifierUid == request.auth.uid);
+      allow update: if isValidId(listingId)
+        && isVerifier()
+        && isValidListingOverride(incoming(), listingId)
+        && incoming().updatedAtServer == request.time
+        && (isAdmin() || incoming().verifierUid == request.auth.uid);
+      allow delete: if isValidId(listingId) && isAdmin();
+    }
+
+    // ─── Verified Packs (Public catalog; Admin/Verifier managed) ──────────
+    function isValidVerifiedPack(data, packId) {
+      return data.keys().hasAll([
+          'id',
+          'name',
+          'description',
+          'price',
+          'count',
+          'listingIds',
+          'mode',
+          'provinceFilter',
+          'active',
+          'createdByUid',
+          'createdAtText',
+          'updatedAtText',
+          'updatedAtServer'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'name',
+          'description',
+          'price',
+          'count',
+          'listingIds',
+          'mode',
+          'provinceFilter',
+          'active',
+          'createdByUid',
+          'createdAtText',
+          'updatedAtText',
+          'updatedAtServer'
+        ])
+        && isValidId(data.id)
+        && data.id == packId
+        && isValidString(data.name, 1, 140)
+        && isValidString(data.description, 0, 600)
+        && data.price is number && data.price >= 0.5 && data.price <= 10000
+        && data.count is number && data.count >= 1 && data.count <= 200
+        && isValidStringList(data.listingIds, 100)
+        && data.mode in ['manual', 'auto_today']
+        && isValidString(data.provinceFilter, 0, 80)
+        && data.active is bool
+        && isValidId(data.createdByUid)
+        && isValidString(data.createdAtText, 1, 40)
+        && isValidString(data.updatedAtText, 1, 40)
+        && data.updatedAtServer is timestamp;
+    }
+
+    match /verifiedPacks/{packId} {
+      allow get, list: if true;
+      allow create: if isValidId(packId)
+        && isVerifier()
+        && isValidVerifiedPack(incoming(), packId)
+        && incoming().updatedAtServer == request.time
+        && (isAdmin() || incoming().createdByUid == request.auth.uid);
+      allow update: if isValidId(packId)
+        && isVerifier()
+        && isValidVerifiedPack(incoming(), packId)
+        && incoming().id == existing().id
+        && incoming().updatedAtServer == request.time
+        && (isAdmin() || incoming().createdByUid == request.auth.uid);
+      allow delete: if isValidId(packId) && isVerifier();
+    }
+
+    // ─── CRM Prospective Leads & WhatsApp Templates ───────────────────────
+    function isValidLeadRecord(data, leadId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerUid',
+          'name',
+          'phone',
+          'city',
+          'budget',
+          'source',
+          'notes',
+          'status',
+          'lastTemplateId',
+          'lastTemplateName',
+          'sentAt',
+          'respondedAt',
+          'registeredAt',
+          'convertedAt',
+          'createdAtText',
+          'updatedAtText',
+          'updatedAtServer'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerUid',
+          'name',
+          'phone',
+          'city',
+          'budget',
+          'source',
+          'notes',
+          'status',
+          'lastTemplateId',
+          'lastTemplateName',
+          'sentAt',
+          'respondedAt',
+          'registeredAt',
+          'convertedAt',
+          'createdAtText',
+          'updatedAtText',
+          'updatedAtServer'
+        ])
+        && isValidId(data.id)
+        && data.id == leadId
+        && isValidId(data.ownerUid)
+        && isValidString(data.name, 0, 120)
+        && isValidString(data.phone, 0, 40)
+        && isValidString(data.city, 0, 120)
+        && isValidString(data.budget, 0, 60)
+        && isValidString(data.source, 0, 60)
+        && isValidString(data.notes, 0, 1000)
+        && data.status in ['nuevo', 'enviado', 'respondio', 'registrado', 'convertido', 'descartado']
+        && isValidString(data.lastTemplateId, 0, 128)
+        && isValidString(data.lastTemplateName, 0, 140)
+        && isValidString(data.sentAt, 0, 40)
+        && isValidString(data.respondedAt, 0, 40)
+        && isValidString(data.registeredAt, 0, 40)
+        && isValidString(data.convertedAt, 0, 40)
+        && isValidString(data.createdAtText, 1, 40)
+        && isValidString(data.updatedAtText, 1, 40)
+        && data.updatedAtServer is timestamp;
+    }
+
+    match /crmLeads/{leadId} {
+      allow get: if isValidId(leadId) && (isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid);
+      allow create: if isValidId(leadId)
+        && isVerifiedUser()
+        && isValidLeadRecord(incoming(), leadId)
+        && incoming().updatedAtServer == request.time
+        && (isAdmin() || incoming().ownerUid == request.auth.uid);
+      allow update: if isValidId(leadId)
+        && isVerifiedUser()
+        && isValidLeadRecord(incoming(), leadId)
+        && incoming().id == existing().id
+        && incoming().updatedAtServer == request.time
+        && (isAdmin() || (existing().ownerUid == request.auth.uid && incoming().ownerUid == existing().ownerUid));
+      allow delete: if isValidId(leadId) && (isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid));
+    }
+
+    function isValidLeadTemplate(data, templateId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerUid',
+          'name',
+          'body',
+          'createdAtText',
+          'updatedAtText',
+          'updatedAtServer'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerUid',
+          'name',
+          'body',
+          'createdAtText',
+          'updatedAtText',
+          'updatedAtServer'
+        ])
+        && isValidId(data.id)
+        && data.id == templateId
+        && isValidId(data.ownerUid)
+        && isValidString(data.name, 1, 140)
+        && isValidString(data.body, 1, 4000)
+        && isValidString(data.createdAtText, 1, 40)
+        && isValidString(data.updatedAtText, 1, 40)
+        && data.updatedAtServer is timestamp;
+    }
+
+    match /crmLeadTemplates/{templateId} {
+      allow get: if isValidId(templateId) && (isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid);
+      allow create: if isValidId(templateId)
+        && isVerifiedUser()
+        && isValidLeadTemplate(incoming(), templateId)
+        && incoming().updatedAtServer == request.time
+        && (isAdmin() || incoming().ownerUid == request.auth.uid);
+      allow update: if isValidId(templateId)
+        && isVerifiedUser()
+        && isValidLeadTemplate(incoming(), templateId)
+        && incoming().id == existing().id
+        && incoming().updatedAtServer == request.time
+        && (isAdmin() || (existing().ownerUid == request.auth.uid && incoming().ownerUid == existing().ownerUid));
+      allow delete: if isValidId(templateId) && (isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid));
+    }
+
+    // ─── Global App Settings ('sync' and 'promo') ─────────────────────────
+    function isValidSyncSettings(data) {
+      return data.keys().hasAll([
+          'id',
+          'sourceUrl',
+          'autoSyncEnabled',
+          'intervalMinutes',
+          'mode',
+          'lastSyncedAt',
+          'lastNewItemsAt',
+          'lastTotalCount',
+          'lastAddedCount',
+          'lastDuplicatesRemoved',
+          'updatedByUid',
+          'updatedAtServer'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'sourceUrl',
+          'autoSyncEnabled',
+          'intervalMinutes',
+          'mode',
+          'lastSyncedAt',
+          'lastNewItemsAt',
+          'lastTotalCount',
+          'lastAddedCount',
+          'lastDuplicatesRemoved',
+          'updatedByUid',
+          'updatedAtServer'
+        ])
+        && data.id == 'sync'
+        && isValidString(data.sourceUrl, 0, 1000)
+        && data.autoSyncEnabled is bool
+        && data.intervalMinutes is number && data.intervalMinutes >= 2 && data.intervalMinutes <= 1440
+        && data.mode in ['url', 'file', 'bundled']
+        && isValidString(data.lastSyncedAt, 0, 40)
+        && isValidString(data.lastNewItemsAt, 0, 40)
+        && data.lastTotalCount is number && data.lastTotalCount >= 0 && data.lastTotalCount <= 1000000
+        && data.lastAddedCount is number && data.lastAddedCount >= 0 && data.lastAddedCount <= 1000000
+        && data.lastDuplicatesRemoved is number && data.lastDuplicatesRemoved >= 0 && data.lastDuplicatesRemoved <= 1000000
+        && isValidId(data.updatedByUid)
+        && data.updatedAtServer is timestamp;
+    }
+
+    function isValidPromoSettings(data) {
+      return data.keys().hasAll(['id', 'level', 'updatedByUid', 'updatedAtServer'])
+        && data.keys().hasOnly(['id', 'level', 'updatedByUid', 'updatedAtServer'])
+        && data.id == 'promo'
+        && data.level is number && data.level >= 0 && data.level <= 10
+        && isValidId(data.updatedByUid)
+        && data.updatedAtServer is timestamp;
+    }
+
+    function isValidFeatureSettings(data) {
+      return data.keys().hasAll(['id', 'creditsEnabled', 'updatedByUid', 'updatedAtServer'])
+        && data.keys().hasOnly(['id', 'creditsEnabled', 'updatedByUid', 'updatedAtServer'])
+        && data.id == 'features'
+        && data.creditsEnabled is bool
+        && isValidId(data.updatedByUid)
+        && data.updatedAtServer is timestamp;
+    }
+
+    match /appSettings/{settingId} {
+      allow get: if isValidId(settingId) && settingId in ['sync', 'promo', 'features'];
+      allow list: if false;
+      allow create, update: if isValidId(settingId)
+        && isAdmin()
+        && incoming().updatedAtServer == request.time
+        && (
+          (settingId == 'sync' && isValidSyncSettings(incoming())) ||
+          (settingId == 'promo' && isValidPromoSettings(incoming())) ||
+          (settingId == 'features' && isValidFeatureSettings(incoming()))
+        );
+      allow delete: if false;
+    }
+  }
+}

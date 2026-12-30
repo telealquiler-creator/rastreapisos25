@@ -1,0 +1,722 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private user profile, subscription plan, role, and last search filters stored per authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner (immutable).",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerEmail": {
+          "type": "string",
+          "description": "Normalized email address of the owner.",
+          "maxLength": 200
+        },
+        "version": {
+          "type": "string",
+          "description": "Application schema version tag.",
+          "maxLength": 40
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User full display name.",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "description": "Profile contact email.",
+          "maxLength": 200
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional phone number.",
+          "maxLength": 40
+        },
+        "preferredProvince": {
+          "type": "string",
+          "description": "Preferred Spanish province for rental search.",
+          "maxLength": 80
+        },
+        "taxId": {
+          "type": "string",
+          "description": "Optional DNI/NIF/CIF for invoicing.",
+          "maxLength": 40
+        },
+        "billingAddress": {
+          "type": "string",
+          "description": "Optional postal billing address.",
+          "maxLength": 250
+        },
+        "role": {
+          "type": "string",
+          "description": "Account role inside the RastreaPisos hierarchy.",
+          "enum": ["central", "distribuidor", "house-hunter", "afiliado", "verificador", "cliente"]
+        },
+        "plan": {
+          "type": "string",
+          "description": "Active subscription plan.",
+          "enum": ["freemium", "premium"]
+        },
+        "invitedBy": {
+          "type": "string",
+          "description": "Optional referral code or inviter name.",
+          "maxLength": 120
+        },
+        "lastFilters": {
+          "type": "object",
+          "description": "Last saved FilterState preferences for the user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last account update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "ownerEmail",
+        "version",
+        "displayName",
+        "email",
+        "phone",
+        "preferredProvince",
+        "taxId",
+        "billingAddress",
+        "role",
+        "plan",
+        "invitedBy",
+        "lastFilters",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserListingsState": {
+      "title": "UserListingsState",
+      "description": "Private user lists of favorites, contacted, discarded, unavailable, and rented listings plus notes and WhatsApp logs.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner (immutable).",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "favorites": {
+          "type": "array",
+          "description": "Listing IDs saved as favorites (max 1000)."
+        },
+        "contacted": {
+          "type": "array",
+          "description": "Listing IDs marked as contacted (max 1000)."
+        },
+        "discarded": {
+          "type": "array",
+          "description": "Listing IDs marked as discarded (max 1000)."
+        },
+        "unavailable": {
+          "type": "array",
+          "description": "Listing IDs marked as unavailable (max 1000)."
+        },
+        "rented": {
+          "type": "array",
+          "description": "Listing IDs marked as rented (max 1000)."
+        },
+        "noAnswer": {
+          "type": "array",
+          "description": "Listing IDs marked as no answer (max 1000)."
+        },
+        "rejected": {
+          "type": "array",
+          "description": "Listing IDs marked as rejected by advertiser (max 1000)."
+        },
+        "unlockedListings": {
+          "type": "array",
+          "description": "Listing IDs individually unlocked via purchase or credit (max 1000)."
+        },
+        "unlockCredits": {
+          "type": "number",
+          "description": "Available individual unlock credits remaining for the user (0-100000)."
+        },
+        "contactedAt": {
+          "type": "object",
+          "description": "Map of listing ID to ISO timestamp when contacted."
+        },
+        "notes": {
+          "type": "object",
+          "description": "Map of listing ID to private user note."
+        },
+        "whatsappMessages": {
+          "type": "object",
+          "description": "Map of listing ID to last sent WhatsApp message."
+        },
+        "whatsappSentAt": {
+          "type": "object",
+          "description": "Map of listing ID to ISO timestamp when WhatsApp message was sent."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "favorites",
+        "contacted",
+        "discarded",
+        "unavailable",
+        "rented",
+        "contactedAt",
+        "notes",
+        "whatsappMessages",
+        "whatsappSentAt",
+        "updatedAt"
+      ]
+    },
+    "BillingInvoice": {
+      "title": "BillingInvoice",
+      "description": "Private billing invoice record for a user account.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner (immutable).",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "description": "Invoice document identifier.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "number": {
+          "type": "string",
+          "description": "Formatted invoice number (e.g., RP-2026-0001).",
+          "maxLength": 64
+        },
+        "date": {
+          "type": "string",
+          "description": "Issue date in DD/MM/YYYY format.",
+          "maxLength": 20
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "Optional due date in DD/MM/YYYY format.",
+          "maxLength": 20
+        },
+        "concept": {
+          "type": "string",
+          "description": "Invoice description line.",
+          "maxLength": 200
+        },
+        "amount": {
+          "type": "number",
+          "description": "Total EUR amount including VAT."
+        },
+        "baseAmount": {
+          "type": "number",
+          "description": "Taxable base EUR amount."
+        },
+        "taxRate": {
+          "type": "number",
+          "description": "Applied VAT percentage."
+        },
+        "taxAmount": {
+          "type": "number",
+          "description": "VAT EUR amount."
+        },
+        "status": {
+          "type": "string",
+          "description": "Payment status.",
+          "enum": ["Pagada", "Pendiente"]
+        },
+        "paidAt": {
+          "type": "string",
+          "description": "Optional ISO timestamp when invoice was paid.",
+          "maxLength": 40
+        },
+        "paymentMethod": {
+          "type": "string",
+          "description": "Optional payment method used.",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "number",
+        "date",
+        "concept",
+        "amount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SupportMessage": {
+      "title": "SupportMessage",
+      "description": "Private support message submitted by the user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner (immutable).",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "description": "Message document identifier.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subject": {
+          "type": "string",
+          "description": "Message subject line.",
+          "maxLength": 160
+        },
+        "message": {
+          "type": "string",
+          "description": "Message body content.",
+          "maxLength": 3000
+        },
+        "createdAtText": {
+          "type": "string",
+          "description": "ISO date string for display.",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "subject",
+        "message",
+        "createdAtText",
+        "createdAt"
+      ]
+    },
+    "VerifierSession": {
+      "title": "VerifierSession",
+      "description": "Verifier work shift record tracking exact start/end timestamps and counts of opened and verified listings.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "verifierUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "verifierName": { "type": "string", "maxLength": 120 },
+        "verifierEmail": { "type": "string", "maxLength": 200 },
+        "startedAt": { "type": "string", "maxLength": 40 },
+        "endedAt": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["activa", "finalizada"] },
+        "adsOpenedCount": { "type": "number" },
+        "adsVerifiedCount": { "type": "number" },
+        "openedListingIds": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "updatedAtServer": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "verifierUid",
+        "verifierName",
+        "verifierEmail",
+        "startedAt",
+        "endedAt",
+        "status",
+        "adsOpenedCount",
+        "adsVerifiedCount",
+        "openedListingIds",
+        "notes",
+        "updatedAtServer"
+      ]
+    },
+    "ListingVerification": {
+      "title": "ListingVerification",
+      "description": "Public non-PII verification badge summary shown on listings for all users (no email or unmasked phone).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "rastreaReference": { "type": "string", "maxLength": 60 },
+        "portal": { "type": "string", "maxLength": 80 },
+        "portalRef": { "type": "string", "maxLength": 80 },
+        "checkedUrl": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["publicado", "no_disponible", "sin_contacto", "dudoso"] },
+        "verifierUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "verifierName": { "type": "string", "maxLength": 120 },
+        "sessionId": { "type": "string", "maxLength": 128 },
+        "sessionStartedAt": { "type": "string", "maxLength": 40 },
+        "clickedAdAt": { "type": "string", "maxLength": 40 },
+        "verificationStartedAt": { "type": "string", "maxLength": 40 },
+        "verificationDurationMs": { "type": "number" },
+        "verifiedAt": { "type": "string", "maxLength": 40 },
+        "phoneConfirmed": { "type": "boolean" },
+        "seenPhoneMasked": { "type": "string", "maxLength": 40 },
+        "advertiserNameConfirmed": { "type": "boolean" },
+        "seenAdvertiserName": { "type": "string", "maxLength": 120 },
+        "hasDateTimeVisible": { "type": "boolean" },
+        "hasUrlVisible": { "type": "boolean" },
+        "hasContactVisible": { "type": "boolean" },
+        "whatsappChecked": { "type": "boolean" },
+        "whatsappContactable": { "type": "boolean" },
+        "ownerReplied": { "type": "boolean" },
+        "confirmedParticular": { "type": "boolean" },
+        "visitsAllowed": { "type": "boolean" },
+        "proofCount": { "type": "number" },
+        "proofIds": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "verifierObservations": { "type": "string", "maxLength": 1000 },
+        "updatedAtServer": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "listingId",
+        "rastreaReference",
+        "portal",
+        "portalRef",
+        "checkedUrl",
+        "status",
+        "verifierUid",
+        "verifierName",
+        "sessionId",
+        "sessionStartedAt",
+        "clickedAdAt",
+        "verifiedAt",
+        "phoneConfirmed",
+        "seenPhoneMasked",
+        "advertiserNameConfirmed",
+        "seenAdvertiserName",
+        "hasDateTimeVisible",
+        "hasUrlVisible",
+        "hasContactVisible",
+        "proofCount",
+        "proofIds",
+        "notes",
+        "updatedAtServer"
+      ]
+    },
+    "ListingVerificationProof": {
+      "title": "ListingVerificationProof",
+      "description": "Protected screenshot proof image and unmasked contact phone visible only to paying users (premium or unlocked listing), verifiers, and admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "verificationId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "verifierUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["url_y_fecha", "contacto_y_telefono", "completa", "pagina_completa_pdf", "whatsapp_conversacion", "foto_inmueble", "anuncio_retirado", "otra"] },
+        "caption": { "type": "string", "maxLength": 200 },
+        "dataUrl": { "type": "string", "maxLength": 900000 },
+        "seenPhone": { "type": "string", "maxLength": 40 },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "sizeBytes": { "type": "number" },
+        "uploadedAt": { "type": "string", "maxLength": 40 },
+        "createdAtServer": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "listingId",
+        "verificationId",
+        "verifierUid",
+        "kind",
+        "caption",
+        "dataUrl",
+        "seenPhone",
+        "width",
+        "height",
+        "sizeBytes",
+        "uploadedAt",
+        "createdAtServer"
+      ]
+    },
+    "ListingOverride": {
+      "title": "ListingOverride",
+      "description": "Protected verified corrections (phone, owner name, price, URL) applied to a listing so CSV re-syncs never overwrite verifier edits.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "verifierUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "phoneFull": { "type": "string", "maxLength": 40 },
+        "phoneMasked": { "type": "string", "maxLength": 40 },
+        "advertiserName": { "type": "string", "maxLength": 120 },
+        "price": { "type": "number" },
+        "previousPrice": { "type": "number" },
+        "listingUrl": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "maxLength": 40 },
+        "updatedAtServer": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "listingId",
+        "verifierUid",
+        "updatedAt",
+        "updatedAtServer"
+      ]
+    },
+    "ScheduledVisit": {
+      "title": "ScheduledVisit",
+      "description": "Private scheduled property visit created by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingId": { "type": "string", "maxLength": 128 },
+        "listingRef": { "type": "string", "maxLength": 60 },
+        "title": { "type": "string", "maxLength": 200 },
+        "address": { "type": "string", "maxLength": 240 },
+        "city": { "type": "string", "maxLength": 120 },
+        "price": { "type": "number" },
+        "phone": { "type": "string", "maxLength": 40 },
+        "listingUrl": { "type": "string", "maxLength": 500 },
+        "date": { "type": "string", "maxLength": 20 },
+        "time": { "type": "string", "maxLength": 10 },
+        "durationMinutes": { "type": "number" },
+        "status": { "type": "string", "enum": ["pendiente", "confirmada", "realizada", "cancelada"] },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAtText": { "type": "string", "maxLength": 40 },
+        "updatedAtText": { "type": "string", "maxLength": 40 },
+        "updatedAtServer": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "listingId",
+        "listingRef",
+        "title",
+        "address",
+        "city",
+        "price",
+        "phone",
+        "listingUrl",
+        "date",
+        "time",
+        "durationMinutes",
+        "status",
+        "notes",
+        "createdAtText",
+        "updatedAtText",
+        "updatedAtServer"
+      ]
+    },
+    "UserCartState": {
+      "title": "UserCartState",
+      "description": "Private shopping cart persisted per authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "items": { "type": "array", "description": "Cart items list (max 30)." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "items", "updatedAt"]
+    },
+    "VerifiedPack": {
+      "title": "VerifiedPack",
+      "description": "Published bundle of verified listings sold as a one-time pack.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 600 },
+        "price": { "type": "number" },
+        "count": { "type": "number" },
+        "listingIds": { "type": "array", "description": "Explicit listing IDs (max 100)." },
+        "mode": { "type": "string", "enum": ["manual", "auto_today"] },
+        "provinceFilter": { "type": "string", "maxLength": 80 },
+        "active": { "type": "boolean" },
+        "createdByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAtText": { "type": "string", "maxLength": 40 },
+        "updatedAtText": { "type": "string", "maxLength": 40 },
+        "updatedAtServer": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "price",
+        "count",
+        "listingIds",
+        "mode",
+        "provinceFilter",
+        "active",
+        "createdByUid",
+        "createdAtText",
+        "updatedAtText",
+        "updatedAtServer"
+      ]
+    },
+    "LeadRecord": {
+      "title": "LeadRecord",
+      "description": "CRM prospective lead record owned by a user or managed by admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "city": { "type": "string", "maxLength": 120 },
+        "budget": { "type": "string", "maxLength": 60 },
+        "source": { "type": "string", "maxLength": 60 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["nuevo", "enviado", "respondio", "registrado", "convertido", "descartado"] },
+        "lastTemplateId": { "type": "string", "maxLength": 128 },
+        "lastTemplateName": { "type": "string", "maxLength": 140 },
+        "sentAt": { "type": "string", "maxLength": 40 },
+        "respondedAt": { "type": "string", "maxLength": 40 },
+        "registeredAt": { "type": "string", "maxLength": 40 },
+        "convertedAt": { "type": "string", "maxLength": 40 },
+        "createdAtText": { "type": "string", "maxLength": 40 },
+        "updatedAtText": { "type": "string", "maxLength": 40 },
+        "updatedAtServer": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "name",
+        "phone",
+        "city",
+        "budget",
+        "source",
+        "notes",
+        "status",
+        "lastTemplateId",
+        "lastTemplateName",
+        "sentAt",
+        "respondedAt",
+        "registeredAt",
+        "convertedAt",
+        "createdAtText",
+        "updatedAtText",
+        "updatedAtServer"
+      ]
+    },
+    "WhatsAppLeadTemplate": {
+      "title": "WhatsAppLeadTemplate",
+      "description": "Reusable WhatsApp outreach template saved for CRM leads.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 140 },
+        "body": { "type": "string", "maxLength": 4000 },
+        "createdAtText": { "type": "string", "maxLength": 40 },
+        "updatedAtText": { "type": "string", "maxLength": 40 },
+        "updatedAtServer": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "name",
+        "body",
+        "createdAtText",
+        "updatedAtText",
+        "updatedAtServer"
+      ]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global application settings documents ('sync' and 'promo') readable by clients and writable only by admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["sync", "promo"] },
+        "updatedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAtServer": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "updatedByUid", "updatedAtServer"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private account profile, role, plan, and saved search filters per user."
+    },
+    "/users/{userId}/state/{stateId}": {
+      "schema": { "$ref": "#/entities/UserListingsState" },
+      "description": "Private listing states ('listings') and shopping cart ('cart') per authenticated user."
+    },
+    "/users/{userId}/visits/{visitId}": {
+      "schema": { "$ref": "#/entities/ScheduledVisit" },
+      "description": "Private scheduled property visits stored per authenticated user."
+    },
+    "/users/{userId}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/BillingInvoice" },
+      "description": "User billing invoices stored as a subcollection so history can grow safely."
+    },
+    "/users/{userId}/supportMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/SupportMessage" },
+      "description": "User support inquiries submitted from the Contactar view."
+    },
+    "/crmSettings/{docId}": {
+      "schema": { "title": "CommissionConditions", "type": "object" },
+      "description": "Global default pricing and commission split percentages managed by Admin."
+    },
+    "/crmDirectory/{entryId}": {
+      "schema": { "title": "CrmUserRecord", "type": "object" },
+      "description": "CRM hierarchy directory with parent/distributor relationships, login history, custom conditions, notes, and bounded visitAppointments tracking (max 50)."
+    },
+    "/crmActivity/{eventId}": {
+      "schema": { "title": "CrmActivityEvent", "type": "object" },
+      "description": "Immutable audit trail of logins, filters, listing interactions, purchases, hierarchy, and commission changes."
+    },
+    "/crmPayouts/{payoutId}": {
+      "schema": { "title": "CrmPayoutRecord", "type": "object" },
+      "description": "Commission payout ledger records tracking pending and settled partner payouts."
+    },
+    "/crmLeads/{leadId}": {
+      "schema": { "$ref": "#/entities/LeadRecord" },
+      "description": "Prospective CRM leads scoped to their owner or visible to admin."
+    },
+    "/crmLeadTemplates/{templateId}": {
+      "schema": { "$ref": "#/entities/WhatsAppLeadTemplate" },
+      "description": "Reusable WhatsApp outreach templates scoped to their owner or visible to admin."
+    },
+    "/verifiedPacks/{packId}": {
+      "schema": { "$ref": "#/entities/VerifiedPack" },
+      "description": "Publicly readable packs of verified listings managed by admins and verifiers."
+    },
+    "/appSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Publicly readable app configuration documents ('sync', 'promo') writable only by admin."
+    },
+    "/verifierSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/VerifierSession" },
+      "description": "Verifier work shifts recording exact start/end timestamps and activity counters."
+    },
+    "/listingVerifications/{listingId}": {
+      "schema": { "$ref": "#/entities/ListingVerification" },
+      "description": "Public non-PII verification badge summaries displayed on listings for all users."
+    },
+    "/listingVerificationProofs/{proofId}": {
+      "schema": { "$ref": "#/entities/ListingVerificationProof" },
+      "description": "Protected screenshot proof images and unmasked phones accessible only to paying users, verifiers, and admins."
+    },
+    "/listingOverrides/{listingId}": {
+      "schema": { "$ref": "#/entities/ListingOverride" },
+      "description": "Protected verified listing field corrections (phone, owner name, price, URL) persisted separately from raw CSV imports."
+    }
+  }
+}
